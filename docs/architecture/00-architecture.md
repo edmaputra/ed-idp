@@ -33,7 +33,7 @@ ed-idp is structured into three runtime modules plus an E2E test module within a
 
 ## 2. Spring Modulith Module Architecture
 
-The application is structured into 10 cohesive modules. Dependencies between modules are unidirectional and strictly governed.
+The application is structured into 11 cohesive modules. Dependencies between modules are unidirectional and strictly governed.
 
 ### Module Dependency Graph
 
@@ -56,6 +56,7 @@ flowchart TD
         claims["claims\n(Dynamic Claim Assembly)"]
         tokens["tokens\n(Introspection & Revocation)"]
         audit["audit\n(Security Audit Events)"]
+        keys["keys\n(Tenant Signing Keys)"]
     end
 
     oauth --> tenancy
@@ -79,6 +80,9 @@ flowchart TD
     tokens --> audit
 
     audit --> tenancy
+
+    keys --> tenancy
+    keys --> audit
 ```
 
 ### Module Responsibilities & Allowed Dependencies
@@ -95,6 +99,7 @@ flowchart TD
 | [`claims/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/claims) | Dynamic claim filtering and assembly across UserInfo, ID Tokens, and Access Tokens. | `users`, `tenancy` | `UserClaimsService`, `UserClaimsDataProvider`, `ClaimInclusionRuleRepository` |
 | [`tokens/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tokens) | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token policy and customization. | `authorization`, `clients`, `claims`, `tenancy`, `audit` | `IntrospectTokenService`, `RevokeTokenService`, `TokenRevoker`, `TokenPolicyProperties`, `TokensConfig` |
 | [`audit/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/audit) | Immutable security audit events, ports, redaction, structured `SECURITY_AUDIT` log adapter. | `tenancy` | `SecurityAuditEvent`, `AuditEventPort`, `StructuredLoggingAuditEventAdapter` |
+| [`keys/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/keys) | Per-tenant signing key persistence, lifecycle metadata, AES-GCM private-key encryption, RSA/JWK helpers. | `tenancy`, `audit` | `SigningKeyProperties`, `SigningKeyRepository`, `AesGcmPrivateKeyCipher`, `RsaSigningKeyGenerator` |
 
 ---
 

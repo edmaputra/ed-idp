@@ -46,6 +46,7 @@ curl -s -u demo-client:demo-secret \
 2. Inspect `package-info.java` across the slices to see the `@ApplicationModule` declarations and allowed dependencies:
    - Foundation slices with zero dependencies: `tenancy/`, `shared/`, `clients/`
    - Audit slice: `audit/` (depends on `tenancy`)
+   - Signing-key slice: `keys/` (depends on `tenancy`, `audit`)
    - Protocol & Security slice: `oauth/`
    - Domain slices: `users/`, `authorization/`, `consent/`, `claims/`, `tokens/`
 3. Inspect how Spring Security configures ordered filter chains in [`ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java`](ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java).
@@ -64,6 +65,7 @@ curl -s -u demo-client:demo-secret \
 | `claims` | `claims/` | Dynamic claim assembly and rule filtering | `users`, `tenancy` |
 | `tokens` | `tokens/` | Token policy, RFC 7662 introspection, RFC 7009 revocation | `authorization`, `clients`, `claims`, `tenancy`, `audit` |
 | `audit` | `audit/` | Immutable `SecurityAuditEvent`, `AuditEventPort`, structured audit logging | `tenancy` |
+| `keys` | `keys/` | Per-tenant persisted signing keys, encryption, RSA/JWK helpers | `tenancy`, `audit` |
 
 ✅ **Checkpoint:** Explain why `claims` may depend on `users` and `tenancy`, but `users` has no dependency on `claims`.
 
