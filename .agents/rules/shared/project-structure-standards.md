@@ -18,7 +18,12 @@ globs:
 | `ed-idp-account-portal` | Standalone OAuth 2.1/OIDC client portal (port 9001) consuming the self-service REST API; no direct DB access |
 | `ed-idp-e2e` | Selenide E2E browser and protocol tests; failsafe-bound `*E2EIT` classes |
 
-- `ed-idp-ui` and `ed-idp-account-portal` must not read or write the IdP database directly.
+- `ed-idp-account-portal` must not access the IdP database directly; it consumes only HTTP APIs
+  from `ed-idp-core`.
+- `ed-idp-ui` (Admin Console, co-packaged with core) currently uses its own `JdbcAdmin*` and
+  `JdbcUserProfileService` JDBC services against the shared schema. New UI features should
+  prefer core slice services/ports; the existing direct JDBC services are tracked as audited
+  debt in `docs/standards/conformance-audit.md`.
 - Cross-module contracts are HTTP APIs or Spring beans from `ed-idp-core`; do not reach into
   another module's internals.
 
