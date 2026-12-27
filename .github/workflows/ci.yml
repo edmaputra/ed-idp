@@ -6,6 +6,10 @@ on:
       - main
       - 'test/**'
       - 'feat/**'
+      - 'fix/**'
+      - 'chore/**'
+      - 'docs/**'
+      - 'ci/**'
       - 'release/**'
   pull_request:
     branches:
