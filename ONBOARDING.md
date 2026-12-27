@@ -15,14 +15,15 @@ ed-idp is a **multi-tenant OAuth 2.1 / OpenID Connect Identity Provider** built 
 **Goal:** The application runs on your machine and you can issue your first token.
 
 1. Read the top-level [README.md](README.md) — elevator pitch and built-in clients.
-2. Read the project guidance: [CLAUDE.md](CLAUDE.md) — build commands, key concepts, built-in test credentials, and testing patterns.
-3. Review the high-level roadmap: [docs/features-and-roadmap.md](docs/features-and-roadmap.md).
-4. Build and run:
+2. Read the project guidance: [CLAUDE.md](CLAUDE.md) and [AGENTS.md](AGENTS.md) — build commands, key concepts, built-in test credentials, and testing patterns.
+3. Review the engineering standards index [`.agents/README.md`](.agents/README.md) and the documentation portal [docs/README.md](docs/README.md).
+4. Review the high-level roadmap: [docs/features-and-roadmap.md](docs/features-and-roadmap.md).
+5. Build and run:
    ```bash
    ./mvnw clean package          # Build & test
    ./mvnw spring-boot:run        # Run on port 9000
    ```
-5. Explore the running server:
+6. Explore the running server:
    - H2 Console: `http://localhost:9000/h2-console` (JDBC URL `jdbc:h2:mem:authdb`, user `sa`)
    - OIDC Discovery: `GET http://localhost:9000/t/demo/.well-known/openid-configuration`
    - JWK Set: `GET http://localhost:9000/t/demo/oauth2/jwks`
@@ -43,26 +44,28 @@ curl -s -u demo-client:demo-secret \
 
 1. Read [docs/architecture/00-architecture.md](docs/architecture/00-architecture.md) — system design, module map, and request lifecycle.
 2. Inspect `package-info.java` across the slices to see the `@ApplicationModule` declarations and allowed dependencies:
-   - Foundation slices with zero dependencies: `tenancy/`, `users/`, `shared/`
+   - Foundation slices with zero dependencies: `tenancy/`, `shared/`, `clients/`
+   - Audit slice: `audit/` (depends on `tenancy`)
    - Protocol & Security slice: `oauth/`
-   - Domain slices: `clients/`, `authorization/`, `consent/`, `claims/`, `tokens/`
-3. Inspect how Spring Security configures ordered filter chains in [`src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java`](src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java).
+   - Domain slices: `users/`, `authorization/`, `consent/`, `claims/`, `tokens/`
+3. Inspect how Spring Security configures ordered filter chains in [`ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java`](ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java).
 
 **The Feature Slices Cheat-Sheet**:
 
 | Slice | Package | Primary Responsibility | Allowed Dependencies |
 |---|---|---|---|
 | `tenancy` | `tenancy/` | Request tenant resolution, `TenantContext`, dynamic issuer URLs | None |
-| `users` | `users/` | User profiles, dynamic attributes, JPA repositories | None |
+| `users` | `users/` | User profiles, dynamic attributes, JPA repositories, self-service API | `tenancy`, `audit` |
 | `shared` | `shared/` | Shared controllers (e.g. `/logged-out`) | None |
-| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, tenant JDBC repos | `tenancy`, `shared` |
-| `clients` | `clients/` | Client registration bootstrap, client authentication, scope checks | `tenancy`, `oauth` |
+| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, MFA, tenant JDBC repos | `tenancy`, `shared`, `audit` |
+| `clients` | `clients/` | Client registration bootstrap, client authentication, scope checks | None |
 | `authorization` | `authorization/` | Scope validation rules and authorization policy | `clients` |
-| `consent` | `consent/` | User consent decision flow and persistence | `tenancy`, `oauth` |
+| `consent` | `consent/` | User consent decision flow and persistence | `audit` |
 | `claims` | `claims/` | Dynamic claim assembly and rule filtering | `users`, `tenancy` |
-| `tokens` | `tokens/` | Token policy, RFC 7662 introspection, RFC 7009 revocation | `authorization`, `clients`, `tenancy`, `oauth` |
+| `tokens` | `tokens/` | Token policy, RFC 7662 introspection, RFC 7009 revocation | `authorization`, `clients`, `claims`, `tenancy`, `audit` |
+| `audit` | `audit/` | Immutable `SecurityAuditEvent`, `AuditEventPort`, structured audit logging | `tenancy` |
 
-✅ **Checkpoint:** Explain why `claims` may depend on `users` and `tenancy`, but `users` has zero dependencies on `claims`.
+✅ **Checkpoint:** Explain why `claims` may depend on `users` and `tenancy`, but `users` has no dependency on `claims`.
 
 ---
 
@@ -72,15 +75,17 @@ curl -s -u demo-client:demo-secret \
 
 1. Read [docs/features/01-oauth2-authorization-server.md](docs/features/01-oauth2-authorization-server.md) — supported grant types, PKCE requirements, and token endpoints.
 2. Read [docs/features/02-openid-connect.md](docs/features/02-openid-connect.md) — OIDC discovery metadata, ID tokens, and UserInfo.
-3. Open [`src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java`](src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java) to study:
-   - `@Order(1)` Tenant machine endpoints
-   - `@Order(2)` Authorization server core with `jwtTokenCustomizer` and `userInfoMapper`
-   - `@Order(3)` Base machine endpoints
-   - `@Order(4)` Default web security chain with form login
+3. Open [`ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java`](ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java) to study:
+   - `@Order(1)` Tenant machine endpoints (`/t/{tenant}/oauth2/introspect|revoke`)
+   - `@Order(2)` Authorization server core with `userInfoMapper` (the `jwtTokenCustomizer` bean lives in `tokens/TokensConfig`)
+   - `@Order(3)` User resource server (`/api/v1/users/me/**`)
+   - `@Order(4)` Base machine endpoints (`/oauth2/introspect`, `/oauth2/revoke`)
+   - `@Order(5)` Default web security chain with form login
+   - The Admin Console also registers its own chain in `ed-idp-ui`: `ui/security/UiSecurityConfig`
 4. Walk the integration tests:
-   - [`AuthServerAuthorizationFlowTests`](src/test/java/io/github/edmaputra/edidp/authorization/AuthServerAuthorizationFlowTests.java)
-   - [`AuthServerPkceFlowTests`](src/test/java/io/github/edmaputra/edidp/authorization/AuthServerPkceFlowTests.java)
-   - Shared base: [`AuthServerIntegrationTests`](src/test/java/io/github/edmaputra/edidp/integration/AuthServerIntegrationTests.java)
+   - [`AuthServerAuthorizationFlowTests`](ed-idp-core/src/test/java/io/github/edmaputra/edidp/authorization/AuthServerAuthorizationFlowTests.java)
+   - [`AuthServerPkceFlowTests`](ed-idp-core/src/test/java/io/github/edmaputra/edidp/authorization/AuthServerPkceFlowTests.java)
+   - Shared base: [`AuthServerIntegrationTests`](ed-idp-core/src/test/java/io/github/edmaputra/edidp/integration/AuthServerIntegrationTests.java)
 
 ✅ **Checkpoint:** Run `./mvnw -Dtest=AuthServerPkceFlowTests test` and verify that the test suite passes.
 
@@ -93,19 +98,19 @@ curl -s -u demo-client:demo-secret \
 - Trace request resolution:
   - `TenantContextFilter` (highest precedence servlet filter)
   - `ResolveTenantService` (evaluates `X-Tenant-ID` header and `/t/{tenant}/` path prefix)
-  - `TenantContext` (thread-local state holder with guaranteed cleanup)
+  - `TenantContext` (Java 25 `ScopedValue` holder, auto-restored after the request filter)
   - `TenantIssuerService` (computes `{baseIssuer}/t/{tenantId}`)
   - Tenant-aware repository wrappers: `TenantAwareRegisteredClientRepository`, `TenantAwareOAuth2AuthorizationService`, `TenantAwareOAuth2AuthorizationConsentService`.
 
 ### 3b. Token Policy & Lifetimes
 - Read [docs/features/04-token-policy.md](docs/features/04-token-policy.md).
-- Inspect [`TokenPolicyProperties`](src/main/java/io/github/edmaputra/edidp/tokens/TokenPolicyProperties.java) (`app.token.*`).
-- See how refresh token rotation and client credentials scope whitelisting are verified in [`TokenPolicyControlsTests`](src/test/java/io/github/edmaputra/edidp/tokens/TokenPolicyControlsTests.java).
+- Inspect [`TokenPolicyProperties`](ed-idp-core/src/main/java/io/github/edmaputra/edidp/tokens/TokenPolicyProperties.java) (`app.token.*`).
+- See how refresh token rotation and client credentials scope whitelisting are verified in [`TokenPolicyControlsTests`](ed-idp-core/src/test/java/io/github/edmaputra/edidp/tokens/TokenPolicyControlsTests.java).
 
 ### 3c. Dynamic Claims
 - Read [docs/features/05-dynamic-claims.md](docs/features/05-dynamic-claims.md).
 - Understand the data model: `UserProfile` + `UserProfileAttribute` + `ClaimInclusionRule` (`ClaimTarget`: `USERINFO`, `ID_TOKEN`, `ACCESS_TOKEN`).
-- Study [`UserClaimsService`](src/main/java/io/github/edmaputra/edidp/claims/UserClaimsService.java) and verify reserved JWT claim safeguards.
+- Study [`UserClaimsService`](ed-idp-core/src/main/java/io/github/edmaputra/edidp/claims/UserClaimsService.java) and verify reserved JWT claim safeguards.
 
 ✅ **Checkpoint:** Trace how an attribute with target `ACCESS_TOKEN` is injected into the JWT access token by `jwtTokenCustomizer`.
 
@@ -122,13 +127,17 @@ Each capability is encapsulated in its own vertical slice:
 | User Consent | [docs/features/08-consent.md](docs/features/08-consent.md) | `consent.OAuth2AuthorizationConsentController`, `AuthorizationConsentService` |
 | Client Management & Bootstrap | [docs/features/09-client-management.md](docs/features/09-client-management.md) | `clients.ClientBootstrapService`, `ClientScopeService` |
 | Session & Logout | [docs/features/10-session-logout.md](docs/features/10-session-logout.md) | `shared.LoggedOutController`, SAS `/connect/logout` |
+| User Self-Service Resource Server | [docs/features/13-user-self-service-resource-server.md](docs/features/13-user-self-service-resource-server.md) | `users.UserSelfServiceRestController`, `DefaultUserSelfService` |
+| Standalone Account Portal | [docs/features/14-account-portal-client.md](docs/features/14-account-portal-client.md) | `ed-idp-account-portal` (`account.controller.AccountPortalController`) |
+| Structured Security Audit Logging | [docs/features/15-structured-security-audit-logging.md](docs/features/15-structured-security-audit-logging.md) | `audit.SecurityAuditEvent`, `AuditEventPort`, `StructuredLoggingAuditEventAdapter` |
+| Self-Service MFA Enrollment | [docs/features/16-self-service-mfa-enrollment.md](docs/features/16-self-service-mfa-enrollment.md) | `oauth.mfa.MfaChallengeService`, `MfaChallengeController` |
 
 ---
 
 ## Stage 5 — Persistence, Migrations & Configuration (≈ half a day)
 
 1. Read [docs/features/11-persistence-schema.md](docs/features/11-persistence-schema.md).
-2. Inspect Flyway migrations in [`src/main/resources/db/migration/`](src/main/resources/db/migration/) (`V0_0_1_001` through `007`). Notice how `007` introduces the `tenant_id` column and composite indexes across all tables.
+2. Inspect Liquibase changelogs under [`ed-idp-core/src/main/resources/db/changelog/`](ed-idp-core/src/main/resources/db/changelog/): `db.changelog-master.yaml` includes the `ed-iam-management` changelog plus project changelogs `idp/01-create-oauth2-tables.yaml` and `idp/02-create-user-profiles-and-claims-tables.yaml`. Notice how `tenant_id` discriminators and composite indexes are applied across OAuth2, profile, and claim tables.
 3. Review the complete property reference in [docs/features/12-configuration.md](docs/features/12-configuration.md).
 
 ---
@@ -158,5 +167,7 @@ Review the strategic roadmap to understand future development directions:
 | Features & Phased Roadmap | [docs/features-and-roadmap.md](docs/features-and-roadmap.md) |
 | Feature Specifications | [docs/features/](docs/features/) |
 | Roadmap Backlog | [docs/roadmap/](docs/roadmap/) |
-| Developer Instructions | [CLAUDE.md](CLAUDE.md) |
-| Application Entry Point | [`src/main/java/io/github/edmaputra/edidp/Application.java`](src/main/java/io/github/edmaputra/edidp/Application.java) |
+| Developer Instructions | [CLAUDE.md](CLAUDE.md) · [AGENTS.md](AGENTS.md) |
+| Engineering Standards | [.agents/README.md](.agents/README.md) |
+| Conformance Audit | [docs/standards/conformance-audit.md](docs/standards/conformance-audit.md) |
+| Application Entry Point | [`ed-idp-core/src/main/java/io/github/edmaputra/edidp/Application.java`](ed-idp-core/src/main/java/io/github/edmaputra/edidp/Application.java) |

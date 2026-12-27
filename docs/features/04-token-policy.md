@@ -23,9 +23,9 @@ The `jwtTokenCustomizer` enforces that a `client_credentials` grant only request
 
 | Concern | Class / file |
 |---|---|
-| Property binding | [`tokens/TokenPolicyProperties`](../../src/main/java/io/github/edmaputra/edidp/tokens/TokenPolicyProperties.java) (`@ConfigurationProperties("app.token")`, enabled via `@EnableConfigurationProperties` on `oauth/SecurityConfig`) |
-| TTL / rotation wiring | `oauth/SecurityConfig.tokenSettings(...)` → `TokenSettings.builder().accessTokenTimeToLive().refreshTokenTimeToLive().reuseRefreshTokens()` |
-| Scope guard | `oauth/SecurityConfig.jwtTokenCustomizer(...)` → private `validateClientCredentialsScopes(...)` |
+| Property binding | [`tokens/TokenPolicyProperties`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tokens/TokenPolicyProperties.java) (`@ConfigurationProperties("app.token")`, enabled via `@EnableConfigurationProperties` on `tokens/TokensConfig`) |
+| TTL / rotation wiring | `tokens/TokensConfig.tokenSettings(...)` → `TokenSettings.builder().accessTokenTimeToLive().refreshTokenTimeToLive().reuseRefreshTokens()` |
+| Scope guard | `tokens/TokensConfig.jwtTokenCustomizer(...)` → private `validateClientCredentialsScopes(...)` |
 
 Notes from the code:
 

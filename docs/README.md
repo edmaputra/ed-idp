@@ -97,7 +97,7 @@ docs/
 | 8 | User Consent | [features/08-consent.md](features/08-consent.md) | Interactive scope consent approval flow and tenant-scoped consent storage |
 | 9 | Client Management & Bootstrap | [features/09-client-management.md](features/09-client-management.md) | Development client and user seeding (`demo-client`, `pkce-public-client`, `demo-user`) |
 | 10 | Session & Logout | [features/10-session-logout.md](features/10-session-logout.md) | Form login, OIDC RP-initiated logout (`/connect/logout`), and post-logout landing |
-| 11 | Persistence & Schema | [features/11-persistence-schema.md](features/11-persistence-schema.md) | Spring Data JPA, Flyway migrations (`V0_0_1_001` through `007`), and RDBMS setup |
+| 11 | Persistence & Schema | [features/11-persistence-schema.md](features/11-persistence-schema.md) | Spring Data JPA, Spring JDBC, Liquibase changelogs (`db/changelog/` IAM + IDP), and RDBMS setup |
 | 12 | Configuration Reference | [features/12-configuration.md](features/12-configuration.md) | Complete reference of application, security, token, and tenancy properties |
 | 13 | User Self-Service Resource Server | [features/13-user-self-service-resource-server.md](features/13-user-self-service-resource-server.md) | Multi-tenant OAuth 2.1 Resource Server REST API (`/api/v1/users/me`) and Web UI for profiles, credentials, and MFA status |
 | 14 | Standalone Account Portal | [features/14-account-portal-client.md](features/14-account-portal-client.md) | Standalone OAuth 2.1 & OIDC Client application (`ed-idp-account-portal`, port 9001) consuming the Resource Server REST API |
@@ -149,7 +149,7 @@ docs/
 ## Technology Stack
 
 - **Runtime**: Java 25
-- **Framework**: Spring Boot 4.1.1, Spring Security 7.x, Spring Authorization Server
+- **Framework**: Spring Boot 4.1.2, Spring Security 7.x, Spring Authorization Server
 - **Modularity**: Spring Modulith 2.1.x
 - **Persistence**: Spring Data JPA, Spring JDBC, Liquibase
 - **Database**: H2 (in-memory dev default), swappable for PostgreSQL / MySQL

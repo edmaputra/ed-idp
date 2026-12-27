@@ -1,11 +1,11 @@
 # Roadmap — Authentication & Credentials
 
-Today the IdP authenticates users with username/password form login (`demo-user`). A complete IdP must support multiple, composable authentication factors and modern passwordless methods.
+Base authentication is username/password form login (`demo-user`, `admin@example.com`) with **TOTP MFA** and backup recovery codes already implemented (see [Feature 16](../features/16-self-service-mfa-enrollment.md)). A complete IdP must still support composable authentication factors and modern passwordless methods.
 
 ## Proposed capabilities
 
 ### Multi-Factor Authentication (MFA)
-- **TOTP** (RFC 6238) — authenticator apps; enrollment + verification step in the login flow.
+- **TOTP** (RFC 6238) — authenticator apps; enrollment + verification step in the login flow. *(Implemented: `oauth/mfa`, login challenge, Account Portal enrollment with QR codes and recovery codes.)*
 - **WebAuthn / FIDO2 passkeys** — phishing-resistant hardware/platform authenticators.
 - **Email / SMS OTP** — one-time codes as a second factor or recovery method.
 - **Push notifications** — approve/deny prompts via a mobile app.

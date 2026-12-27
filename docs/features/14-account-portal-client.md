@@ -22,7 +22,7 @@ flowchart TD
     end
 
     subgraph Persistence["Storage"]
-        DB[("Database\n(Flyway + Spring Data JPA)")]
+        DB[("Database\n(Liquibase + Spring Data JPA)")]
     end
 
     User -->|Browser HTTP| Portal

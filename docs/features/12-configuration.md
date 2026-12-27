@@ -1,6 +1,6 @@
 # Feature 12 — Configuration Reference
 
-All runtime configuration lives in `src/main/resources/application.properties` and is fully overridable via standard Spring Boot environment variables (`${VAR:default}`).
+All runtime configuration lives in `ed-idp-core/src/main/resources/application.properties` and is fully overridable via standard Spring Boot environment variables (`${VAR:default}`).
 
 ## Server, Ingress & Endpoints
 
@@ -56,9 +56,11 @@ See [Multi-Tenancy](03-multi-tenancy.md).
 
 | Property Group | Bound / Consumed By |
 |---|---|
-| `app.token.*` | `tokens/TokenPolicyProperties` → `oauth/SecurityConfig.tokenSettings(...)` + `jwtTokenCustomizer(...)` |
+| `app.token.*` | `tokens/TokenPolicyProperties` → `tokens/TokensConfig.tokenSettings(...)` + `TokensConfig.jwtTokenCustomizer(...)` |
 | `app.issuer-uri` | `oauth/SecurityConfig.authorizationServerSettings(...)`, `oauth/metadata/TenantOidcMetadataController`, `clients/ClientBootstrapService` |
 | `app.client.account-portal.base-url` | `clients/ClientBootstrapService` |
+| `edidp.ui.*` | `ed-idp-ui` `ui/UiProperties` (Admin Console base path, enablement) |
+| `edidp.seeding.enabled` | `users/UsersConfig`, `clients/ClientBootstrapService` seed runners |
 | `tenant.resolution.*` | `tenancy/TenantContextFilter` constructor → `TenantResolutionPolicy` |
 | `spring.datasource.*`, `spring.liquibase.*` | Spring Boot autoconfiguration & Liquibase |
 | `edidp.auth-server-url` | `ed-idp-account-portal/application.properties` client registrations & providers |

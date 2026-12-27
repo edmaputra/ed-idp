@@ -10,16 +10,17 @@ Central navigation manifest and architectural constraints for AI agents working 
 - **Framework**: Spring Boot 4.1.2, Spring Authorization Server, Spring Modulith 2.1.2
 - **Testing & Automation**: JUnit 5, AssertJ, Selenide 7.7.3 (Selenium 4), Maven Failsafe Plugin
 - **Build Tool**: Maven Wrapper (`./mvnw`)
-- **Database / Persistence**: Spring Data JPA, Spring JDBC, Flyway Migrations, H2 (test/dev)
-- **Standards**: Inherited from `.agents/rules/java-kotlin/` and `.agents/rules/shared/`
+- **Database / Persistence**: Spring Data JPA, Spring JDBC, Liquibase Migrations, H2 (test/dev)
+- **Standards**: Project-owned rules under `.agents/rules/java-kotlin/` and `.agents/rules/shared/` (index: `.agents/README.md`)
 
 ---
 
 ## 2. Architecture: Multi-Module & Vertical-Slice Modular Monolith
 
 The codebase is organized as a multi-module Maven reactor:
-- `ed-idp-core`: Core OAuth 2.1 & OIDC Authorization Server, token policy, claims, dynamic tenancy, and security filter chains.
-- `ed-idp-ui`: Admin Console web application, HTMX fragments, and UI security filter chain.
+- `ed-idp-core`: Core OAuth 2.1 & OIDC Authorization Server, token policy, claims, dynamic tenancy, security filter chains, audit logging, and user self-service REST API.
+- `ed-idp-ui`: Admin Console web application (Thymeleaf + HTMX), UI security filter chain, and Admin RBAC/client/user management.
+- `ed-idp-account-portal`: Standalone OAuth 2.1/OIDC client portal (port 9001) consuming the self-service REST API with zero direct database access.
 - `ed-idp-e2e`: Selenide (Selenium 4) end-to-end browser and protocol test automation suite.
 
 Within `ed-idp-core`, capability slices are governed by Spring Modulith (`@ApplicationModule` in each slice's `package-info.java`):
@@ -35,6 +36,7 @@ Within `ed-idp-core`, capability slices are governed by Spring Modulith (`@Appli
 | `consent` | `io.github.edmaputra.edidp.consent` | Interactive OAuth2 consent review, user scope approval flow, consent store. |
 | `claims` | `io.github.edmaputra.edidp.claims` | Dynamic profile claim assembly and target routing (`USERINFO`, `ID_TOKEN`, `ACCESS_TOKEN`). |
 | `tokens` | `io.github.edmaputra.edidp.tokens` | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token lifetime and rotation policies. |
+| `audit` | `io.github.edmaputra.edidp.audit` | Immutable `SecurityAuditEvent` records, `AuditEventPort`, redaction, and structured `SECURITY_AUDIT` logging. |
 
 Dependencies flow strictly along declared `@ApplicationModule(allowedDependencies = ...)` boundaries. Unidirectional dependency flow is strictly enforced.
 
@@ -85,9 +87,9 @@ All contributions MUST strictly comply with standards defined in `.agents/rules/
 
 5. **Automated Structure Discovery (`rules/shared/project-structure-standards.md`)**:
    - The project structure map is cached at `.agents/project-structure.json` (git-ignored).
-   - Antigravity lifecycle hooks automatically refresh the map if missing.
+   - Regenerate with `python3 .agents/scripts/scan-structure.py --force` when a scanner script is present; the cache is optional and never required by the build.
 
 6. **CI Pipeline & Code Coverage (`rules/shared/git-and-ci-standards.md`)**:
    - Automated CI runs via `.github/workflows/ci.yml` targeting Java 25.
    - Target a minimum of **80% line coverage** on core business and domain logic.
-   - Multi-module JaCoCo coverage summaries are generated via `python3 .agents/scripts/coverage/generate-jacoco-summary.py` and posted idempotently on PRs.
+   - Multi-module JaCoCo coverage summaries are generated via `python3 .github/scripts/generate-jacoco-summary.py` and posted idempotently on PRs.

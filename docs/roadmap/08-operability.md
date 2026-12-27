@@ -5,8 +5,8 @@ For production operation, the IdP needs observability, audit, and the ability to
 ## Proposed capabilities
 
 ### Audit logging
-- Immutable, structured audit trail of security events: logins, token issuance, consent, revocation, admin actions, config changes.
-- Per-tenant audit isolation; export to SIEM.
+- Immutable, structured audit trail of security events: logins, token issuance, consent, revocation, admin actions, config changes. *(Implemented: `audit` slice + `SECURITY_AUDIT` structured JSON logs, see [Feature 15](../features/15-structured-security-audit-logging.md).)*
+- Per-tenant audit isolation; export to SIEM. *(Pending.)*
 
 ### Observability
 - Metrics (Micrometer/Prometheus): token issuance rates, latency, error rates, active sessions.
@@ -34,7 +34,7 @@ For production operation, the IdP needs observability, audit, and the ability to
 - Feature flags for progressive rollout of new auth methods/flows.
 
 ## Fit
-Add Actuator + Micrometer + OTel; introduce an `AuditEventPort` emitted from use cases; move tenant config from static properties into a tenant-config entity loaded per request.
+Actuator is already available and `AuditEventPort`/`SecurityAuditEvent` are implemented; add Micrometer metrics + OTel, move tenant config from static properties into a tenant-config entity loaded per request.
 
 ## Why it matters
 Without audit and observability, security incidents are undetectable and unprovable. Without HA, the IdP is a single point of failure for every dependent application.

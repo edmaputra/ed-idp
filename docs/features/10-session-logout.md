@@ -4,7 +4,7 @@ ed-idp supports interactive form login and OpenID Connect RP-initiated logout.
 
 ## Login
 
-The default filter chain (`@Order(4)`) uses Spring Security form login. Unauthenticated requests to protected OAuth2 endpoints are redirected to `/login` via a `LoginUrlAuthenticationEntryPoint` (for HTML requests).
+The default filter chain (`@Order(5)`) uses Spring Security form login with an MFA-aware success handler (`MfaAuthenticationSuccessHandler`). Unauthenticated requests to protected OAuth2 endpoints are redirected to `/login` via a `LoginUrlAuthenticationEntryPoint` (for HTML requests).
 
 > Note: an unauthenticated call to `/oauth2/token` falls through to the login page rather than returning `invalid_client`. To force an error response in tests, pass explicit (invalid) credentials.
 
@@ -46,17 +46,17 @@ You have been signed out.
 
 | Concern | Class / file |
 |---|---|
-| Form login | `oauth/SecurityConfig.defaultSecurityFilterChain` (`@Order(4)`, `formLogin(withDefaults())`) |
+| Form login | `oauth/SecurityConfig.defaultSecurityFilterChain` (`@Order(5)`, form login with `MfaAuthenticationSuccessHandler`) |
 | Login redirect | `LoginUrlAuthenticationEntryPoint("/login")` in the `@Order(2)` chain's exception handling |
 | Logout endpoint | Spring Authorization Server OIDC logout (`/connect/logout`), enabled by the AS configurer |
-| Post-logout page | [`shared/LoggedOutController`](../../src/main/java/io/github/edmaputra/edidp/shared/LoggedOutController.java) (`/logged-out`, permitAll) |
+| Post-logout page | [`shared/LoggedOutController`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/shared/LoggedOutController.java) (`/logged-out`, permitAll) |
 | Session plumbing | `oauth/SecurityConfig.sessionRegistry()`, `httpSessionEventPublisher()` |
-| User store | `JdbcUserDetailsManager` (`oauth/SecurityConfig.userDetailsService(...)`) |
+| User store | `IamUserDetailsService` (`oauth/SecurityConfig.userDetailsService(...)`) |
 
 Notes from the code:
 
 - `/connect/logout` is handled by Spring Authorization Server, not a project controller; `/logged-out` is the only custom piece here.
-- `/logged-out` and the per-tenant discovery/JWKS paths are explicitly `permitAll` in the `@Order(4)` chain; everything else there requires authentication.
+- `/logged-out`, `/login/mfa-challenge`, and the per-tenant discovery/JWKS paths are explicitly `permitAll` in the `@Order(5)` chain; everything else there requires authentication.
 
 ## Logout — sequence
 

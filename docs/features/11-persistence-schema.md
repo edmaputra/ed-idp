@@ -1,30 +1,38 @@
 # Feature 11 — Persistence & Schema
 
-State is persisted via Spring Data JPA and Spring Security's JDBC OAuth2 stores. Schema is managed by **Flyway** (`src/main/resources/db/migration/`). Default database is in-memory H2; any JDBC database can be substituted by overriding `spring.datasource.*`.
+State is persisted via Spring Data JPA, Spring JDBC, and Spring Security's JDBC OAuth2 stores. Schema is managed by **Liquibase**, not Flyway, via `ed-idp-core/src/main/resources/db/changelog/db.changelog-master.yaml`. Default database is in-memory H2; any JDBC database can be substituted by overriding `spring.datasource.*` and driver settings.
 
-## Migrations
+## Liquibase change logs
 
-| Version | Summary |
-|---|---|
-| `V0_0_1_001` | Core OAuth2 tables: `oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent` |
-| `V0_0_1_002` | Spring Security user tables: `users`, `authorities` |
-| `V0_0_1_003` | `user_profiles` (extended identity fields) |
-| `V0_0_1_004` | `user_profile_attributes` (key/value attributes) |
-| `V0_0_1_005` | `claim_inclusion_rules` (attribute → token targets) |
-| `V0_0_1_006` | Drop legacy boolean flag columns from `user_profile_attributes` (superseded by claim rules) |
-| `V0_0_1_007` | Add `tenant_id` discriminator + indexes across OAuth2, user, and profile tables |
+| Change log | Origin | Summary |
+|---|---|---|
+| `db/changelog/iam/db.changelog-iam.json` | `ed-iam-management` dependency (`pom.xml` → `ed-iam.version`, currently `0.13.0`) | IAM tables: `iam_user`, `iam_user_identity`, `iam_group`, `iam_user_group_membership`, `iam_role`, `iam_role_permission`, `iam_scope_node`, `iam_user_role_assignment`, `iam_group_role_assignment`, `iam_user_mfa`, `iam_magic_link_token`, `iam_password_policy`, `iam_allowed_redirect_uri`, `iam_permission` |
+| `db/changelog/idp/01-create-oauth2-tables.yaml` | Project (`changeSet` `2026101201-create-oauth2-authorization-server-tables`) | `oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent` with `tenant_id`, tenant indexes, and `ux_oauth2_registered_client_tenant_client` |
+| `db/changelog/idp/02-create-user-profiles-and-claims-tables.yaml` | Project (`changeSet` `2026101202-create-user-profiles-and-claims-tables`) | `user_profiles`, `user_profile_attributes`, `claim_inclusion_rules` with tenant columns/indexes |
+
+`spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.yaml` is configured in
+`ed-idp-core/src/main/resources/application.properties`; `ed-iam.liquibase.enabled=false` disables
+the starter's duplicate auto-configuration while its changelog is included above.
 
 ## Application tables
 
-| Table | Feature model | Key |
-|---|---|---|
-| `user_profiles` | `users/UserProfile` | `username` |
-| `user_profile_attributes` | `users/UserProfileAttribute` | `id`; unique `(tenant_id, username, attribute_key)` |
-| `claim_inclusion_rules` | `claims/ClaimInclusionRule` | `attribute_key` |
+| Table | Feature model | Key | Notes |
+|---|---|---|---|
+| `user_profiles` | `users/UserProfile` | `username` | Tenant discriminator column is `tenant` (not `tenant_id`) |
+| `user_profile_attributes` | `users/UserProfileAttribute` | `id`; FK `username` → `user_profiles(username)`; unique `ux_user_profile_attribute_key (username, attribute_key)` | Has `tenant_id` (default `demo`) and index `ix_user_profile_attributes_tenant` |
+| `claim_inclusion_rules` | `claims/ClaimInclusionRule` | `attribute_key` | Has `tenant_id` (default `demo`), index `ix_claim_inclusion_rules_tenant`, and CSV `targets` column |
 
-## Spring-managed tables
+> The unique constraint on `user_profile_attributes` currently omits `tenant_id`; the tenant-scoping
+> implication is tracked in [`docs/standards/conformance-audit.md`](../standards/conformance-audit.md).
 
-`oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent`, `users`, `authorities` — all carry a `tenant_id` column (default `demo`) after `V0_0_1_007`.
+## Spring-managed & IAM tables
+
+`oauth2_registered_client`, `oauth2_authorization`, and `oauth2_authorization_consent` are managed by
+the tenant-aware JDBC stores (`oauth/TenantAware*`) and carry a `tenant_id` column with tenant-leading
+indexes. `oauth2_registered_client` has a unique `(tenant_id, client_id)` constraint.
+
+User authentication, roles/permissions/groups, MFA enrollments, password policy, and redirect URI
+allowlists live in the `iam_*` tables created by the `ed-iam-management` changelog.
 
 ## Repositories
 
@@ -51,11 +59,12 @@ spring.datasource.driver-class-name=org.postgresql.Driver
 
 | Concern | Class / file |
 |---|---|
-| Migrations | `src/main/resources/db/migration/V0_0_1_00{1..7}__*.sql` |
+| Change log master | `ed-idp-core/src/main/resources/db/changelog/db.changelog-master.yaml` |
+| Project change logs | `ed-idp-core/src/main/resources/db/changelog/idp/01-create-oauth2-tables.yaml`, `02-create-user-profiles-and-claims-tables.yaml` |
 | Feature models | `users/UserProfile`, `users/UserProfileAttribute`, `claims/ClaimInclusionRule`, `claims/ClaimTarget` |
 | Feature repositories | `users/UserProfileRepository`, `users/UserProfileAttributeRepository`, `claims/ClaimInclusionRuleRepository` |
 | OAuth2 JDBC stores | `oauth/TenantAware*` (extend Spring's `Jdbc*` stores) |
-| Datasource/Flyway config | `src/main/resources/application.properties` |
+| Datasource/Liquibase config | `ed-idp-core/src/main/resources/application.properties` |
 
 Notes from the code:
 

@@ -47,7 +47,7 @@ So `region` appears in UserInfo and the ID token, but never in the access token.
 
 | Concern | Class / file |
 |---|---|
-| Claim service | [`claims/UserClaimsService`](../../src/main/java/io/github/edmaputra/edidp/claims/UserClaimsService.java) (+ `ClaimType`, `UserAttributeData`, `UserProfileData`) |
+| Claim service | [`claims/UserClaimsService`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/claims/UserClaimsService.java) (+ `ClaimType`, `UserAttributeData`, `UserProfileData`) |
 | Claim data access | `claims/UserClaimsDataProvider` (`@Component` aggregating `users/UserProfileRepository`, `users/UserProfileAttributeRepository`, `claims/ClaimInclusionRuleRepository`) |
 | Tenant resolution | `tenancy/TenantContext` |
 | Feature models | `users/UserProfile`, `users/UserProfileAttribute`, `claims/ClaimInclusionRule`, `claims/ClaimTarget` |

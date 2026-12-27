@@ -15,7 +15,7 @@
 - **ScopedValue Tenancy Propagation**: `TenantContext` maintains Java 25 `ScopedValue`-bound tenant state across filters, services, and persistence layers with guaranteed cleanup.
 - **Dynamic Per-Tenant Issuer (`TenantIssuerService`)**: Automatically resolves and advertises per-tenant issuers (`{baseIssuer}/t/{tenantId}`) across OpenID configuration discovery, JWKS sets, and token `iss` claims.
 - **Tenant-Scoped Authorization Services**: Custom repository decorators extending Spring Authorization Server's JDBC layer (`TenantAwareRegisteredClientRepository`, `TenantAwareOAuth2AuthorizationService`, `TenantAwareOAuth2AuthorizationConsentService`) automatically partition clients, authorizations, and consents by tenant.
-- **Database Schema Namespacing**: Flyway migrations enforce tenant isolation across all state tables (`oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent`, `users`, `authorities`, `user_profile_attributes`, `claim_inclusion_rules`) using `tenant_id` columns and composite indexes.
+- **Database Schema Namespacing**: Liquibase changelogs enforce tenant isolation across OAuth2 state and profile/claim tables (`oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent`, `user_profile_attributes`, `claim_inclusion_rules`) using `tenant_id` columns and composite indexes (`user_profiles` uses `tenant`); IAM identity tables are managed by the `ed-iam-management` changelog.
 
 ### 1.2 OAuth 2.1 & OpenID Connect Core
 > Detailed specifications: [features/01-oauth2-authorization-server.md](features/01-oauth2-authorization-server.md) · [features/02-openid-connect.md](features/02-openid-connect.md) · [features/10-session-logout.md](features/10-session-logout.md)
@@ -94,7 +94,7 @@
 > Detailed specifications: [architecture/00-architecture.md](architecture/00-architecture.md) · [features/11-persistence-schema.md](features/11-persistence-schema.md) · [features/12-configuration.md](features/12-configuration.md)
 
 - **Vertical-Slice Modular Monolith**: Codebase structured into clean feature modules (`authorization`, `claims`, `clients`, `consent`, `tenancy`, `tokens`, `users`, `oauth`, `shared`) with dependency rules verified by **Spring Modulith**.
-- **Flyway Database Migrations**: Version-controlled DDL migrations managing OAuth2 state, user profiles, and claim rules across SQL schemas.
+- **Liquibase Database Migrations**: Version-controlled changelogs (`ed-idp-core/src/main/resources/db/changelog/`) managing OAuth2 state, user profiles, claim rules, and the dependency-provided IAM schema.
 - **Pluggable Relational Storage**: Out-of-the-box H2 support for rapid local development, fully compatible with enterprise RDBMS (PostgreSQL, MySQL).
 
 ```mermaid
@@ -120,7 +120,7 @@ flowchart TD
     end
 
     subgraph Persistence["Persistence Layer"]
-        ModTokens & ModAuthz & ModClaims & ModUsers & ModClients --> DB[("Database Storage\n(Flyway DDL & tenant_id isolation)")]
+        ModTokens & ModAuthz & ModClaims & ModUsers & ModClients --> DB[("Database Storage\n(Liquibase DDL & tenant_id isolation)")]
     end
 ```
 
@@ -149,7 +149,7 @@ flowchart LR
 - [ ] **Automated Cryptographic Key Rotation**: Background scheduler rotating RSA/EC signing keys in JWKS with grace periods, publishing multi-key sets (`active`, `next`, `retired`).
 - [ ] **Brute-Force & Rate Limiting**: Bucket4j / token-bucket rate limiting on `/oauth2/token`, `/oauth2/authorize`, and login endpoints to mitigate credential stuffing.
 - [x] **Structured Security Audit Logging**: SIEM-ready security audit events emitted on login attempts, token issuance, consent approvals, and revocations.
-- [ ] **Dynamic Client Registration (RFC 7591 / RFC 7592)**: RESTful management APIs for client lifecycle operations (registration, secret rotation, scope updates, deactivation).
+- [ ] **Dynamic Client Registration (RFC 7591 / RFC 7592)**: RESTful management APIs for client lifecycle operations (registration, secret rotation, scope updates, deactivation). *(Partial: Admin Console client CRUD exists; RFC 7591/7592 endpoints and secret rotation remain.)*
 
 ### Phase 2: Enterprise Identity & Federation
 > Detailed design: [roadmap/02-user-lifecycle.md](roadmap/02-user-lifecycle.md) · [roadmap/03-federation.md](roadmap/03-federation.md)
@@ -158,7 +158,7 @@ flowchart LR
 - [ ] **Enterprise SAML 2.0 Web SSO**: Enterprise SAML assertion consumer service (ACS) for corporate and educational identity providers.
 - [ ] **Account Linking & Identity Stitching**: Unified user identity linking multiple external federated identities to a single tenant user profile.
 - [ ] **Just-In-Time (JIT) Provisioning**: Automated user profile and attribute creation upon first successful external IdP federation.
-- [ ] **User Self-Service & Lifecycle**: Self-registration flow, email verification, self-service profile updating, and secure self-service password reset.
+- [ ] **User Self-Service & Lifecycle**: Self-registration flow, email verification, self-service profile updating, and secure self-service password reset. *(Partial: profile updates, password change, and MFA enrollment via Account Portal are implemented; self-registration, email verification, and password reset remain.)*
 
 ### Phase 3: Advanced Protocols & Passwordless Authentication
 > Detailed design: [roadmap/01-authentication.md](roadmap/01-authentication.md) · [roadmap/06-protocols.md](roadmap/06-protocols.md)
@@ -172,7 +172,7 @@ flowchart LR
 ### Phase 4: Fine-Grained Authorization & Access Control
 > Detailed design: [roadmap/04-authorization.md](roadmap/04-authorization.md)
 
-- [ ] **Role-Based Access Control (RBAC)**: Tenant-level roles and granular permission mapping with group-based inheritance.
+- [ ] **Role-Based Access Control (RBAC)**: Tenant-level roles and granular permission mapping with group-based inheritance. *(Partial: Admin Console CRUD for roles, permissions, groups, and user/group assignment is implemented; group-based inheritance and token claim enrichment remain.)*
 - [ ] **Attribute-Based Access Control (ABAC)**: Contextual policy engine evaluating dynamic attributes (IP subnet, time of day, geolocation, risk score).
 - [ ] **Step-Up & Adaptive Authentication**: Conditional step-up authentication challenges triggered when requesting elevated scopes or based on risk signals (`acr`/`amr` claims).
 - [ ] **Authorization Policy Engine Integration**: Pluggable authorization connectors for modern policy backends (OpenFGA, Cedar, OPA).
