@@ -25,7 +25,7 @@ The Resource Server filter chain sits at `@Order(3)` in `SecurityConfig`:
 | `@Order(2)` | `authorizationServerSecurityFilterChain` | Spring Authorization Server endpoints (`/oauth2/*`, `/oauth2/authorize-consent`) | Form login / SAS configurer |
 | **`@Order(3)`** | **`userResourceServerSecurityFilterChain`** | **`/api/v1/users/me/**`** | **JWT Bearer Token (`OAuth2ResourceServerConfigurer`)** |
 | `@Order(4)` | `introspectionFilterChain` | Canonical `/oauth2/introspect`, `/oauth2/revoke` | `permitAll()` (M2M programmatic auth) |
-| `@Order(5)` | `defaultSecurityFilterChain` | Fallback / UI endpoints (`/`, `/login`, `/admin/**`, etc.) | Form Login (`LoginUrlAuthenticationEntryPoint`) |
+| `@Order(5)` | `defaultSecurityFilterChain` | Fallback core endpoints (`/login`, etc.; `/admin/**` is handled by `ed-idp-ui`'s `UiSecurityConfig` chain) | Form Login (`LoginUrlAuthenticationEntryPoint`) |
 
 ---
 

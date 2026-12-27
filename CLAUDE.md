@@ -18,8 +18,9 @@ H2 console available at `http://localhost:9000/h2-console` (JDBC URL: `jdbc:h2:m
 ## Architecture
 
 Multi-module Maven layout:
-- `ed-idp-core`: Core authorization server, dynamic claims, tenancy, and token policy.
-- `ed-idp-ui`: Admin Console UI (Spring MVC + Thymeleaf + HTMX).
+- `ed-idp-core`: Core authorization server, dynamic claims, tenancy, token policy, audit logging, and user self-service REST API.
+- `ed-idp-ui`: Admin Console UI (Spring MVC + Thymeleaf + HTMX) with Admin RBAC/client/user management.
+- `ed-idp-account-portal`: Standalone OAuth 2.1/OIDC account portal (port 9001) consuming the self-service REST API; no direct DB access.
 - `ed-idp-e2e`: Selenide (Selenium 4) browser automation suite.
 
 Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Spring Modulith package annotations (`@ApplicationModule` in `package-info.java`):
@@ -27,14 +28,15 @@ Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Sprin
 | Module | Package | Responsibility | Allowed Dependencies |
 |---|---|---|---|
 | `tenancy` | `tenancy/` | Tenant resolution, `TenantContext`, dynamic issuer | None |
-| `users` | `users/` | User profiles, dynamic attributes, JPA repositories | None |
+| `users` | `users/` | User profiles, dynamic attributes, JPA repositories, self-service API | `tenancy`, `audit` |
 | `shared` | `shared/` | Cross-cutting endpoints (`/logged-out`) | None |
-| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, tenant JDBC repos | `tenancy`, `shared` |
-| `clients` | `clients/` | Client bootstrap, auth, scope checks | `tenancy`, `oauth` |
+| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, MFA, tenant JDBC repos | `tenancy`, `shared`, `audit` |
+| `clients` | `clients/` | Client bootstrap, auth, scope checks | None |
 | `authorization` | `authorization/` | Scope validation & authorization policies | `clients` |
-| `consent` | `consent/` | User consent checks & approval flow | `tenancy`, `oauth` |
+| `consent` | `consent/` | User consent checks & approval flow | `audit` |
 | `claims` | `claims/` | Dynamic claim assembly & inclusion rules | `users`, `tenancy` |
-| `tokens` | `tokens/` | Token policy, introspection (RFC 7662), revocation (RFC 7009) | `authorization`, `clients`, `tenancy`, `oauth` |
+| `tokens` | `tokens/` | Token policy, introspection (RFC 7662), revocation (RFC 7009) | `authorization`, `clients`, `claims`, `tenancy`, `audit` |
+| `audit` | `audit/` | Immutable `SecurityAuditEvent` records, `AuditEventPort`, structured audit logging | `tenancy` |
 
 ## Key Domain Concepts
 
@@ -50,11 +52,16 @@ Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Sprin
 | `POST /oauth2/token` | Token issuance (all grant types) |
 | `POST /oauth2/introspect` | RFC 7662 token introspection |
 | `POST /oauth2/revoke` | RFC 7009 token revocation |
-| `GET /oauth2/jwks` | Per-tenant JWK Set |
-| `GET /.well-known/openid-configuration` | Per-tenant OIDC discovery |
+| `GET /oauth2/jwks` | Per-tenant JWK Set (`/t/{tenant}/oauth2/jwks`) |
+| `GET /.well-known/openid-configuration` | Per-tenant OIDC discovery (`/t/{tenant}/.well-known/openid-configuration`) |
 | `GET /userinfo` | OIDC UserInfo |
 | `GET /connect/logout` | RP-initiated logout |
 | `GET /oauth2/authorize` | Authorization Code / PKCE |
+| `GET/PUT /api/v1/users/me` | Self-service profile resource server (JWT scopes) |
+| `POST /api/v1/users/me/password` | Self-service password change |
+| `GET/POST /api/v1/users/me/mfa/**` | Self-service MFA status/setup/activate/disable |
+| `/admin/**` | Admin Console (roles, users, clients, tenants), `ROLE_ADMIN`/`ROLE_USER` web session |
+| port `9001` | Standalone account portal consuming `/api/v1/users/me/**` |
 
 ## Testing Patterns
 
@@ -70,12 +77,16 @@ Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Sprin
 
 ## Built-in Test Credentials
 
-| Type | Client ID | Secret/Method |
+| Type | Client ID / User | Secret/Method |
 |---|---|---|
 | Confidential | `demo-client` | `demo-secret` (basic auth) |
 | Public (PKCE) | `pkce-public-client` | none |
-| User | `demo-user` | `demo-password` |
+| User | `demo-user@example.com` (or `demo-user`) | `demo-password` |
+| Admin | `admin@example.com` (or `admin`) | `admin-password` |
 
 ## Database
 
-Flyway manages schema (`src/main/resources/db/migration/`, 7 versions). Default: H2 in-memory. Switch to a real DB by overriding `spring.datasource.*` properties.
+Liquibase manages the schema: `ed-idp-core/src/main/resources/db/changelog/db.changelog-master.yaml` includes the
+`ed-iam-management` changelog (`db/changelog/iam/db.changelog-iam.json`) plus project changelogs under
+`db/changelog/idp/` (`01-create-oauth2-tables.yaml`, `02-create-user-profiles-and-claims-tables.yaml`).
+Default: H2 in-memory. Switch to a real DB by overriding `spring.datasource.*` properties.

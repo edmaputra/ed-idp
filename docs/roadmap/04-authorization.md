@@ -1,12 +1,12 @@
 # Roadmap — Authorization & Access Management
 
-Authorization today is limited to OAuth2 **scopes** and a single `ROLE_USER`. A complete IdP offers richer, policy-driven access models that resource servers can rely on.
+Authorization today uses OAuth2 **scopes** for API access, `ROLE_USER`/`ROLE_ADMIN` for web sessions, and an Admin Console RBAC catalog (roles, permissions, groups, memberships backed by `iam_*` tables). A complete IdP offers richer, policy-driven access models that resource servers can rely on.
 
 ## Proposed capabilities
 
 ### Role-Based Access Control (RBAC)
-- First-class roles and permissions, role hierarchies, per-tenant role catalogs.
-- Roles surfaced as claims (`roles`, `permissions`) routed via the existing [dynamic claims](../features/05-dynamic-claims.md) targets.
+- First-class roles and permissions, role hierarchies, per-tenant role catalogs. *(Partial: Admin Console CRUD for roles, permissions, groups, and memberships implemented.)*
+- Roles surfaced as claims (`roles`, `permissions`) routed via the existing [dynamic claims](../features/05-dynamic-claims.md) targets. *(Not yet implemented.)*
 
 ### Attribute-Based Access Control (ABAC)
 - Policy decisions from user/resource/environment attributes.

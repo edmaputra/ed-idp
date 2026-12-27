@@ -120,7 +120,7 @@ Reserved JWT/OIDC claims are protected and not overwritten by custom attributes.
 ## Security and Persistence
 - Passwords are BCrypt encoded.
 - OAuth2 authorization, consent, and registered clients are stored using JDBC.
-- Flyway manages schema migrations.
+- Liquibase manages schema migrations (`db/changelog/`, including the `ed-iam-management` changelog and project changelogs).
 - Default runtime database is in-memory H2.
 
 ## Tenant Resolution

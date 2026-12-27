@@ -104,16 +104,16 @@ Backed by the `UserProfile` entity: `full_name`, `email`, `email_verified`, `loc
 
 | Concern | Class / file |
 |---|---|
-| Discovery doc | [`oauth/metadata/TenantOidcMetadataController`](../../src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantOidcMetadataController.java) |
-| JWKS | [`oauth/metadata/TenantJwksController`](../../src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantJwksController.java) + `JWKSource` bean in `oauth/SecurityConfig.jwkSource()` |
-| Per-tenant issuer | [`tenancy/TenantIssuerService`](../../src/main/java/io/github/edmaputra/edidp/tenancy/TenantIssuerService.java) |
-| UserInfo mapping | `oauth/SecurityConfig.userInfoMapper(...)` bean (wired into the `@Order(2)` chain's `oidc().userInfoEndpoint()`) |
-| ID-token claims | `oauth/SecurityConfig.jwtTokenCustomizer(...)` (branch on `OidcParameterNames.ID_TOKEN`) |
+| Discovery doc | [`oauth/metadata/TenantOidcMetadataController`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantOidcMetadataController.java) |
+| JWKS | [`oauth/metadata/TenantJwksController`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantJwksController.java) + `JWKSource` bean in `oauth/SecurityConfig.jwkSource()` |
+| Per-tenant issuer | [`tenancy/TenantIssuerService`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy/TenantIssuerService.java) |
+| UserInfo mapping | `claims/ClaimsConfig.userInfoMapper(...)` bean (wired into the `@Order(2)` chain's `oidc().userInfoEndpoint()`) |
+| ID-token claims | `tokens/TokensConfig.jwtTokenCustomizer(...)` (branch on `OidcParameterNames.ID_TOKEN`) |
 | Claim assembly | [`claims/UserClaimsService`](05-dynamic-claims.md) |
 
 Notes from the code:
 
-- The discovery and JWKS controllers are **custom** (not SAS-provided) because they are tenant-path scoped; they are `permitAll` in the `@Order(4)` chain.
+- The discovery and JWKS controllers are **custom** (not SAS-provided) because they are tenant-path scoped; they are `permitAll` in the `@Order(5)` chain.
 - `userInfoMapper` first puts standard profile fields (`sub`, `preferred_username`, `name`, `email`, `email_verified`, `locale`, `zoneinfo`, `updated_at`, `department`, `tenant`) then merges `getClaims(username, USERINFO)`.
 
 ## UserInfo — sequence

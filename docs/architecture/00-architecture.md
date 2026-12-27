@@ -6,7 +6,7 @@ ed-idp is built as a **Vertical-Slice Modular Monolith** on **Java 25**, **Sprin
 
 ## 1. Architectural Principles & Module Topology
 
-ed-idp is structured into three specialized Maven submodules within a multi-module reactor:
+ed-idp is structured into three runtime modules plus an E2E test module within a four-module Maven reactor (`ed-idp-e2e` holds Selenide browser/protocol tests):
 
 1. **`ed-idp-core` (Headless Engine & Resource Server • Port 9000)**:
    - Built as a **Vertical-Slice Modular Monolith** on **Java 25**, **Spring Boot 4.1.2**, **Spring Authorization Server**, and **Spring Modulith**.
@@ -24,16 +24,16 @@ ed-idp is structured into three specialized Maven submodules within a multi-modu
 
 ### Core Principles
 
-1. **Vertical-Slice Modularity**: Within `ed-idp-core`, the codebase is partitioned by business capabilities (e.g., `tenancy`, `tokens`, `claims`, `consent`, `clients`, `authorization`, `users`) rather than technical layers. Each feature owns its domain models, services, repositories, and endpoints.
+1. **Vertical-Slice Modularity**: Within `ed-idp-core`, the codebase is partitioned by business capabilities (e.g., `tenancy`, `tokens`, `claims`, `consent`, `clients`, `authorization`, `users`, `audit`) rather than technical layers. Each feature owns its domain models, services, repositories, and endpoints.
 2. **Spring Modulith Boundary Enforcement**: Package-level module boundaries are declared via `@ApplicationModule` in `package-info.java` files. Cyclic dependencies are prohibited, and cross-module access is restricted to declared dependencies.
-3. **Multi-Tenant by Design**: Tenancy is a foundational architectural concern. Every authorization, client registration, consent, user profile, and claim rule is scoped by `tenant_id` at runtime and in persistence.
+3. **Multi-Tenant by Design**: Tenancy is a foundational architectural concern. Every authorization, client registration, consent, user profile, and claim rule is scoped by a tenant discriminator (`tenant_id`; `user_profiles` uses `tenant`) at runtime and in persistence.
 4. **Decoupled Security Filter Chains**: Specialized filter chains handle distinct traffic types (machine JSON APIs vs. user self-service resource server vs. interactive browser sessions vs. standard OAuth2 protocol endpoints) to eliminate configuration conflicts and unintended HTML redirects.
 
 ---
 
 ## 2. Spring Modulith Module Architecture
 
-The application is structured into 9 cohesive modules. Dependencies between modules are unidirectional and strictly governed.
+The application is structured into 10 cohesive modules. Dependencies between modules are unidirectional and strictly governed.
 
 ### Module Dependency Graph
 
@@ -43,59 +43,64 @@ flowchart TD
         tenancy["tenancy\n(TenantContext & Resolution)"]
         shared["shared\n(Logout & Cross-Cutting)"]
         users["users\n(Profiles & Attributes)"]
+        clients["clients\n(Bootstrap & Scopes)"]
     end
 
     subgraph SecurityCore["Protocol & Security Wiring"]
-        oauth["oauth\n(Spring Security, Metadata & JWKs)"]
+        oauth["oauth\n(Spring Security, Metadata, JWKs, MFA)"]
     end
 
     subgraph BusinessSlices["Business Domain Slices"]
-        clients["clients\n(Bootstrap & Scopes)"]
         authorization["authorization\n(Policy & Scope Rules)"]
         consent["consent\n(User Scope Approval)"]
         claims["claims\n(Dynamic Claim Assembly)"]
         tokens["tokens\n(Introspection & Revocation)"]
+        audit["audit\n(Security Audit Events)"]
     end
 
     oauth --> tenancy
     oauth --> shared
+    oauth --> audit
 
-    clients --> tenancy
-    clients --> oauth
+    users --> tenancy
+    users --> audit
 
     authorization --> clients
 
-    consent --> tenancy
-    consent --> oauth
+    consent --> audit
 
     claims --> users
     claims --> tenancy
 
     tokens --> authorization
     tokens --> clients
+    tokens --> claims
     tokens --> tenancy
-    tokens --> oauth
+    tokens --> audit
+
+    audit --> tenancy
 ```
 
 ### Module Responsibilities & Allowed Dependencies
 
 | Module Package | Responsibilities | Allowed Dependencies | Key Classes |
 |---|---|---|---|
-| [`tenancy/`](../../src/main/java/io/github/edmaputra/edidp/tenancy) | Request tenant resolution, thread-local context management, per-tenant dynamic issuer URLs. | *None* (Foundation) | `TenantContextFilter`, `ResolveTenantService`, `TenantContext`, `TenantIssuerService` |
-| [`users/`](../../src/main/java/io/github/edmaputra/edidp/users) | User profile entities, custom dynamic attributes, persistence repositories, and self-service REST APIs. | `tenancy` | `UserProfile`, `UserProfileAttribute`, `UserSelfService`, `UserSelfServiceRestController` |
-| [`shared/`](../../src/main/java/io/github/edmaputra/edidp/shared) | Cross-cutting endpoints and shared web resources. | *None* (Foundation) | `LoggedOutController` |
-| [`oauth/`](../../src/main/java/io/github/edmaputra/edidp/oauth) | Security filter chains, OIDC metadata/JWKS endpoints, tenant-aware JDBC repository adapters. | `tenancy`, `shared` | `SecurityConfig`, `TenantOidcMetadataController`, `TenantJwksController`, `TenantAware*` repositories |
-| [`clients/`](../../src/main/java/io/github/edmaputra/edidp/clients) | Client registration bootstrap, client credential authentication, scope verification. | `tenancy`, `oauth` | `ClientBootstrapService`, `ClientAuthenticationService`, `ClientScopeService` |
-| [`authorization/`](../../src/main/java/io/github/edmaputra/edidp/authorization) | Scope validation rules and authorization policy evaluations. | `clients` | `AuthorizationPolicyService`, `ValidateScopeCommand` |
-| [`consent/`](../../src/main/java/io/github/edmaputra/edidp/consent) | Interactive consent review, user scope approval flow, consent persistence. | `tenancy`, `oauth` | `AuthorizationConsentService`, `ConsentStore`, `OAuth2AuthorizationConsentController` |
-| [`claims/`](../../src/main/java/io/github/edmaputra/edidp/claims) | Dynamic claim filtering and assembly across UserInfo, ID Tokens, and Access Tokens. | `users`, `tenancy` | `UserClaimsService`, `UserClaimsDataProvider`, `ClaimInclusionRuleRepository` |
-| [`tokens/`](../../src/main/java/io/github/edmaputra/edidp/tokens) | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token policy configurations. | `authorization`, `clients`, `tenancy`, `oauth` | `IntrospectTokenService`, `RevokeTokenService`, `TokenRevoker`, `TokenPolicyProperties` |
+| [`tenancy/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy) | Request tenant resolution, Java 25 `ScopedValue` context management, per-tenant dynamic issuer URLs. | *None* (Foundation) | `TenantContextFilter`, `ResolveTenantService`, `TenantContext`, `TenantIssuerService` |
+| [`users/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/users) | User profile entities, custom dynamic attributes, persistence repositories, self-service REST APIs, MFA self-service requests. | `tenancy`, `audit` | `UserProfile`, `UserProfileAttribute`, `UserSelfService`, `UserSelfServiceRestController` |
+| [`shared/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/shared) | Cross-cutting endpoints and shared web resources. | *None* (Foundation) | `LoggedOutController` |
+| [`oauth/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth) | Security filter chains, OIDC metadata/JWKS endpoints, MFA challenge flow, tenant-aware JDBC repository adapters. | `tenancy`, `shared`, `audit` | `SecurityConfig`, `TenantOidcMetadataController`, `TenantJwksController`, `mfa/*`, `TenantAware*` repositories |
+| [`clients/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/clients) | Client registration bootstrap, client credential authentication, scope verification. | *None* (Foundation) | `ClientBootstrapService`, `ClientAuthenticationService`, `ClientScopeService` |
+| [`authorization/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/authorization) | Scope validation rules and authorization policy evaluations. | `clients` | `AuthorizationPolicyService`, `ValidateScopeCommand` |
+| [`consent/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/consent) | Interactive consent review, user scope approval flow, consent persistence. | `audit` | `AuthorizationConsentService`, `ConsentStore`, `OAuth2AuthorizationConsentController` |
+| [`claims/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/claims) | Dynamic claim filtering and assembly across UserInfo, ID Tokens, and Access Tokens. | `users`, `tenancy` | `UserClaimsService`, `UserClaimsDataProvider`, `ClaimInclusionRuleRepository` |
+| [`tokens/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tokens) | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token policy and customization. | `authorization`, `clients`, `claims`, `tenancy`, `audit` | `IntrospectTokenService`, `RevokeTokenService`, `TokenRevoker`, `TokenPolicyProperties`, `TokensConfig` |
+| [`audit/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/audit) | Immutable security audit events, ports, redaction, structured `SECURITY_AUDIT` log adapter. | `tenancy` | `SecurityAuditEvent`, `AuditEventPort`, `StructuredLoggingAuditEventAdapter` |
 
 ---
 
 ## 3. Multi-Tier Security Filter Chain Architecture
 
-Spring Security is configured with **five ordered filter chains** plus a pre-security servlet filter registered at highest precedence. This separation prevents browser login redirects on machine-to-machine APIs while ensuring interactive authorization flows remain strictly protected.
+`ed-idp-core` configures **five ordered filter chains** plus a pre-security servlet filter registered at highest precedence; `ed-idp-ui` additionally registers the Admin Console chain (`UiSecurityConfig`) for `/admin/**` and UI assets. This separation prevents browser login redirects on machine-to-machine APIs while ensuring interactive authorization flows remain strictly protected.
 
 ```mermaid
 flowchart TD
@@ -107,11 +112,11 @@ flowchart TD
 
     Router -- "Matches SAS endpoints\nor /oauth2/authorize-consent" --> Chain2["@Order(2): Auth Server Core\n• OAuth 2.1 & OIDC endpoints\n• LoginUrlAuthenticationEntryPoint (/login)\n• Token customizer & UserInfo mapper attached"]
 
-    Router -- "Matches /api/v1/users/me/**" --> Chain3["@Order(3): User Resource Server\n• OAuth 2.1 Resource Server (JWT Bearer)\n• TenantClaimJwtValidator enforces tenant isolation\n• Scopes: profile, profile:write, password:write, account:manage"]
+    Router -- "Matches /api/v1/users/me/**" --> Chain3["@Order(3): User Resource Server\n• OAuth 2.1 Resource Server (JWT Bearer)\n• TenantClaimJwtValidator enforces tenant isolation\n• Scopes: profile, profile:write, password:write, mfa:write, account:manage"]
 
     Router -- "Matches /oauth2/introspect\nor /oauth2/revoke" --> Chain4["@Order(4): Base Machine Endpoints\n• permitAll()\n• Basic Auth validated inside controller\n• Always returns JSON errors (RFC 7662/7009)"]
 
-    Router -- "All other requests" --> Chain5["@Order(5): Default Security Chain\n• Form login enabled (/login)\n• permitAll on /logged-out, metadata & JWKS\n• All other routes require authenticated session"]
+    Router -- "All other requests" --> Chain5["@Order(5): Default Security Chain\n• Form login enabled (/login)\n• permitAll on /logged-out, metadata, JWKS, /login/mfa-challenge\n• All other routes require authenticated session"]
 ```
 
 ### Chain Details
@@ -119,7 +124,7 @@ flowchart TD
 1. **`TenantContextFilter` (`FilterRegistrationBean`, `HIGHEST_PRECEDENCE`)**:
    - Inspects the URI path (`/t/{tenant}/...`) and incoming HTTP headers (`X-Tenant-ID`).
    - If tenant is present on a machine or self-service path (e.g. `/t/demo/oauth2/introspect` or `/t/demo/api/v1/users/me`), it rewrites the request URI internally to the canonical path while keeping `TenantContext` populated.
-   - Binds the resolved tenant to the current thread via `TenantContext.setCurrentTenant(...)` and reliably clears it in a `finally` block.
+   - Binds the resolved tenant via `TenantContext.callWithTenant(...)` (Java 25 `ScopedValue`, automatically restoring prior state) and clears the MDC `tenantId` key in a `finally` block.
 2. **`@Order(1)` — `tenantMachineEndpointsFilterChain`**:
    - Matches: `/t/{tenant}/oauth2/introspect` and `/t/{tenant}/oauth2/revoke`.
    - Security: Configured as `permitAll()`. Authentication is performed programmatically by `ClientAuthenticationService` inside the controller, ensuring RFC-compliant `401 Unauthorized` / `403 Forbidden` JSON responses instead of HTML redirects.
@@ -130,13 +135,15 @@ flowchart TD
 4. **`@Order(3)` — `userResourceServerSecurityFilterChain`**:
    - Matches: User self-service REST API (`/api/v1/users/me/**`).
    - Security: Configured as an OAuth 2.1 Resource Server decoding JWT Bearer tokens signed by `ed-idp`. Uses `TenantClaimJwtValidator` to enforce that the token's `tenant_id` claim matches the request's `TenantContext`.
-   - Authorization: Enforces `SCOPE_profile` (GET), `SCOPE_profile:write` or `SCOPE_account:manage` (PUT), and `SCOPE_password:write` or `SCOPE_account:manage` (POST).
+   - Authorization: Enforces `SCOPE_profile` (GET), `SCOPE_profile:write` or `SCOPE_account:manage` (PUT), `SCOPE_password:write` or `SCOPE_account:manage` (POST password), `SCOPE_profile`/`SCOPE_account:manage` (GET mfa), and `SCOPE_mfa:write` or `SCOPE_account:manage` (POST mfa).
 5. **`@Order(4)` — `introspectionFilterChain`**:
    - Matches: Canonical non-tenant paths `/oauth2/introspect` and `/oauth2/revoke`.
    - Security: `permitAll()` allowing custom M2M controller authentication.
 6. **`@Order(5)` — `defaultSecurityFilterChain`**:
    - Matches: All remaining application endpoints.
-   - Security: Form login with default Spring Security login page. Public access permitted for `/logged-out`, tenant discovery (`/t/*/.well-known/openid-configuration`), and tenant JWKS (`/t/*/oauth2/jwks`).
+   - Security: Form login with default Spring Security login page. Public access permitted for `/logged-out`, `/login/mfa-challenge`, tenant discovery (`/t/*/.well-known/openid-configuration`), and tenant JWKS (`/t/*/oauth2/jwks`).
+
+> **Admin Console chain (`ed-idp-ui`)**: `UiSecurityConfig` registers a dedicated chain matching `/admin/**`, `/ui-assets/**`, `/login`, and `/`, requiring `ROLE_ADMIN` or `ROLE_USER` and using form login with MFA-aware success handling.
 
 ---
 
@@ -175,10 +182,11 @@ flowchart LR
   - `TenantAwareOAuth2AuthorizationService` (extends `JdbcOAuth2AuthorizationService`)
   - `TenantAwareOAuth2AuthorizationConsentService` (extends `JdbcOAuth2AuthorizationConsentService`)
   Every lookup and save transparently stamps and filters by `TenantContext.getCurrentTenantOrDefault("demo")`.
-- **Database Schema Isolation**: Flyway migration `V0_0_1_007` added `tenant_id` columns with composite indexes across all tables:
+- **Database Schema Isolation**: Liquibase changelogs (`ed-idp-core/src/main/resources/db/changelog/idp/01-create-oauth2-tables.yaml`, `02-create-user-profiles-and-claims-tables.yaml`) define `tenant_id` discriminators and composite indexes across OAuth2 state, profile attributes, and claim rules (`user_profiles` uses a `tenant` column):
   - `(tenant_id, client_id)`
   - `(tenant_id, principal_name)`
   - `(tenant_id, username, attribute_key)`
+  - `(tenant_id, attribute_key)`
 
 ---
 
@@ -192,7 +200,7 @@ sequenceDiagram
     actor User as End User (Browser)
     participant Edge as TenantContextFilter
     participant Sec as Spring Security (@Order 2)
-    participant Login as Form Login (@Order 4)
+    participant Login as Form Login (@Order 5)
     participant AS as SAS /oauth2/authorize
     participant Consent as AuthorizationConsentService
     participant Token as SAS /oauth2/token
@@ -338,5 +346,5 @@ Token lifetimes, refresh rotation, and client credential scope constraints are b
 - [User Consent Flow](../features/08-consent.md)
 - [Client Management & Bootstrap](../features/09-client-management.md)
 - [Session & Logout](../features/10-session-logout.md)
-- [Persistence & Flyway Schema](../features/11-persistence-schema.md)
+- [Persistence & Liquibase Schema](../features/11-persistence-schema.md)
 - [Configuration Reference](../features/12-configuration.md)

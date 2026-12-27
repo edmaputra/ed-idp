@@ -27,12 +27,13 @@ ed-idp is a full OAuth 2.0 Authorization Server (RFC 6749) built on Spring Autho
 
 ## Security filter chains
 
-`SecurityConfig` registers four ordered chains:
+`SecurityConfig` registers five ordered chains in `ed-idp-core` (the Admin Console also registers its own chain in `ed-idp-ui`):
 
 1. **`@Order(1)` Tenant machine endpoints** — `/t/{tenant}/oauth2/introspect|revoke`, `permitAll` (auth handled inside the use case).
-2. **`@Order(2)` Authorization Server** — OAuth2/OIDC endpoints + consent page; authenticated; OIDC enabled; token customizers attached.
-3. **`@Order(3)` Introspection/Revocation** — non-tenant `/oauth2/introspect|revoke`, `permitAll`.
-4. **`@Order(4)` Default** — form login; everything authenticated except `/logged-out` and the per-tenant discovery/JWKS endpoints.
+2. **`@Order(2)` Authorization Server** — OAuth2/OIDC endpoints + consent page; authenticated; OIDC enabled; `userInfoMapper` attached.
+3. **`@Order(3)` User resource server** — `/api/v1/users/me/**`, JWT bearer with `TenantClaimJwtValidator` and scope rules.
+4. **`@Order(4)` Introspection/Revocation** — non-tenant `/oauth2/introspect|revoke`, `permitAll`.
+5. **`@Order(5)` Default** — form login; everything authenticated except `/logged-out`, `/login/mfa-challenge`, and the per-tenant discovery/JWKS endpoints.
 
 ## Module ownership
 
@@ -138,19 +139,19 @@ Access and ID tokens are **signed JWTs** (RSA). Signing keys are exposed per ten
 
 ## Implementation
 
-The protocol endpoints themselves are provided by **Spring Authorization Server** — this project does not hand-write `/oauth2/authorize` or `/oauth2/token`. The project's code configures and customizes that machinery in [`oauth/SecurityConfig`](../../src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java).
+The protocol endpoints themselves are provided by **Spring Authorization Server** — this project does not hand-write `/oauth2/authorize` or `/oauth2/token`. The project's code configures and customizes that machinery in [`oauth/SecurityConfig`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/SecurityConfig.java).
 
 | Concern | Class / bean | Notes |
 |---|---|---|
-| Filter chains (1–4) | `oauth/SecurityConfig.tenantMachineEndpointsFilterChain` … `defaultSecurityFilterChain` | Ordered `@Bean SecurityFilterChain`s |
+| Filter chains (1–5) | `oauth/SecurityConfig.tenantMachineEndpointsFilterChain` … `defaultSecurityFilterChain` | Ordered `@Bean SecurityFilterChain`s |
 | AS endpoints enabled | `OAuth2AuthorizationServerConfigurer.authorizationServer()` | Wired in the `@Order(2)` chain |
 | Issuer | `oauth/SecurityConfig.authorizationServerSettings(...)` | `AuthorizationServerSettings.builder().issuer(app.issuer-uri)` |
 | Signing key | `oauth/SecurityConfig.jwkSource()` | In-memory RSA keypair (`ImmutableJWKSet`) |
 | Client store | `registeredClientRepository` → `oauth/TenantAwareRegisteredClientRepository` | Tenant-scoped JDBC repo |
 | Authorization store | `authorizationService` → `oauth/TenantAwareOAuth2AuthorizationService` | Holds codes/tokens |
-| Token TTLs | `oauth/SecurityConfig.tokenSettings(...)` | From [`tokens/TokenPolicyProperties`](04-token-policy.md) |
-| Token claims | `oauth/SecurityConfig.jwtTokenCustomizer(...)` | Adds [dynamic claims](05-dynamic-claims.md) + client-credentials scope guard |
-| Login & consent | form login (`@Order(4)`), [`consent/OAuth2AuthorizationConsentController`](08-consent.md) | |
+| Token TTLs | `tokens/TokensConfig.tokenSettings(...)` | From [`tokens/TokenPolicyProperties`](04-token-policy.md) |
+| Token claims | `tokens/TokensConfig.jwtTokenCustomizer(...)` | Adds [dynamic claims](05-dynamic-claims.md) + client-credentials scope guard |
+| Login & consent | form login (`@Order(5)`, MFA-aware success handler), [`consent/OAuth2AuthorizationConsentController`](08-consent.md) | |
 
 ### Code-path map
 

@@ -1,6 +1,6 @@
 # Roadmap — Client & Application Management
 
-Clients are seeded in code via `clients/ClientBootstrapService`. A complete IdP lets tenant admins manage their own client/application registrations.
+Default clients are seeded in code via `clients/ClientBootstrapService`, and the Admin Console already provides CRUD for client registrations (`ui/service/AdminClientService`, `JdbcAdminClientService`). A complete IdP also exposes self-service/DCR APIs and richer client credential controls.
 
 ## Proposed capabilities
 
@@ -10,7 +10,7 @@ Clients are seeded in code via `clients/ClientBootstrapService`. A complete IdP 
 - Software statements / initial access tokens to control who may register.
 
 ### Admin client CRUD
-- Tenant-scoped API + UI to create/update/rotate/disable clients.
+- Tenant-scoped API + UI to create/update/rotate/disable clients. *(Partial: Admin Console UI CRUD implemented; REST API and rotation/disable controls remain.)*
 - Manage redirect URIs, grant types, auth methods, scopes, token settings per client.
 
 ### Client credential management

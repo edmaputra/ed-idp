@@ -13,7 +13,7 @@ docs/how-to/
 ├── 03-spa-pkce-login.md                   # Integrate a Single-Page App or Mobile App with PKCE
 ├── 04-user-profiles-and-dynamic-claims.md # Provision users and route dynamic claims to tokens
 ├── 05-resource-server-token-validation.md # Introspect and revoke tokens from downstream services
-├── 06-database-and-production-setup.md    # Deploy with PostgreSQL, Flyway, and reverse proxies
+├── 06-database-and-production-setup.md    # Deploy with PostgreSQL, Liquibase, and reverse proxies
 └── 07-end-to-end-testing.md              # Execute and write browser automation tests with Selenide
 ```
 
@@ -31,7 +31,7 @@ docs/how-to/
 - **[05. Resource Server Token Validation & Revocation](05-resource-server-token-validation.md)**: How to integrate backend resource servers and API gateways to validate tokens via RFC 7662 Introspection, handle proactive token revocation via RFC 7009, and trigger OIDC single logout.
 
 ### 5. Deployment & Production Operations
-- **[06. Database & Production Setup](06-database-and-production-setup.md)**: How to switch from in-memory H2 to production PostgreSQL / MySQL, run Flyway migrations, tune token lifetimes, configure Actuator health probes, and secure ingress reverse proxies.
+- **[06. Database & Production Setup](06-database-and-production-setup.md)**: How to switch from in-memory H2 to production PostgreSQL / MySQL, run Liquibase migrations, tune token lifetimes, configure Actuator health probes, and secure ingress reverse proxies.
 
 ### 6. Automated Verification & Testing
 - **[07. End-to-End Browser Testing](07-end-to-end-testing.md)**: How to execute and write Selenide (Selenium 4) browser automation tests, test interactive UI & consent flows, and inspect diagnostics.

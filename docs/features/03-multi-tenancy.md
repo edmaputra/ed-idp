@@ -6,10 +6,11 @@ Every piece of OAuth2 state — registered clients, authorizations, consents, us
 
 ## Tenant resolution
 
-`tenancy/TenantContextFilter` (Spring `OncePerRequestFilter`, **highest precedence**) delegates to `ResolveTenantService`, which resolves the tenant from the request path and/or trusted header:
+`tenancy/TenantContextFilter` (Spring `OncePerRequestFilter`, **highest precedence**) delegates to `ResolveTenantService`, which resolves the tenant with header precedence over path:
 
-1. **Path** (if `path-enabled`) — pattern `/t/{tenant}/...`. For machine endpoints, the path is rewritten (e.g. `/t/{tenant}/oauth2/introspect` → `/oauth2/introspect`) so downstream chains see the canonical path.
-2. **Fallback** — tenant `demo`, unless `require-explicit-tenant=true`, in which case the request is rejected with `400 Bad Request`.
+1. **Header** (if `header-enabled`) — `X-Tenant-ID` (or configured `tenant.resolution.header-name`). When `enforce-trusted-proxy-for-header=true`, the header is honored only from `tenant.resolution.header-trusted-sources`.
+2. **Path** (if `path-enabled`) — pattern `/t/{tenant}/...`. For machine and self-service endpoints, the path is rewritten (e.g. `/t/{tenant}/oauth2/introspect` → `/oauth2/introspect`) so downstream chains see the canonical path.
+3. **Unresolved** — when `require-explicit-tenant=false`, no scoped tenant is bound and services fall back to `demo` via `TenantContext.getCurrentTenantOrDefault("demo")`; when `true`, the filter rejects the request with `400 {"error":"invalid_request"}`.
 
 Tenant IDs must match `^[A-Za-z0-9_-]+$`.
 
@@ -44,21 +45,29 @@ Each extends its Spring JDBC counterpart and filters/stamps `tenant_id` (default
 
 | Property | Default | Meaning |
 |---|---|---|
+| `tenant.resolution.header-enabled` | `true` | Allow `X-Tenant-ID` header resolution |
 | `tenant.resolution.path-enabled` | `true` | Allow `/t/{tenant}/` path resolution |
+| `tenant.resolution.header-name` | `X-Tenant-ID` | Header name used for tenant lookup |
+| `tenant.resolution.enforce-trusted-proxy-for-header` | `false` | Only honor the header from trusted sources |
+| `tenant.resolution.header-trusted-sources` | loopback addresses | Allowed remote addresses when proxy enforcement is on |
 | `tenant.resolution.require-explicit-tenant` | `false` | Reject requests without a resolved tenant |
 
 ## Database
 
-Migration `V0_0_1_007` adds a `tenant_id` discriminator (default `demo`) to `oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent`, `users`, `authorities`, `user_profile_attributes`, and `claim_inclusion_rules`, with supporting composite indexes.
+Liquibase changelogs under `ed-idp-core/src/main/resources/db/changelog/idp/` define the tenant
+discriminators: `oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent`,
+`user_profile_attributes`, and `claim_inclusion_rules` use `tenant_id` (default `demo`) with
+tenant-leading indexes/unique constraints; `user_profiles` uses a `tenant` column. See
+[Persistence & Schema](11-persistence-schema.md).
 
 ## Implementation
 
 | Concern | Class / file |
 |---|---|
 | Filter registration | `oauth/SecurityConfig.tenantContextFilterRegistration(...)` (`HIGHEST_PRECEDENCE`, URL `/*`) |
-| Request filter | [`tenancy/TenantContextFilter`](../../src/main/java/io/github/edmaputra/edidp/tenancy/TenantContextFilter.java) |
-| Resolution logic | [`tenancy/ResolveTenantService`](../../src/main/java/io/github/edmaputra/edidp/tenancy/ResolveTenantService.java) + `TenantResolutionPolicy`, `TenantResolutionResult` |
-| Scoped value | [`tenancy/TenantContext`](../../src/main/java/io/github/edmaputra/edidp/tenancy/TenantContext.java) |
+| Request filter | [`tenancy/TenantContextFilter`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy/TenantContextFilter.java) |
+| Resolution logic | [`tenancy/ResolveTenantService`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy/ResolveTenantService.java) + `TenantResolutionPolicy`, `TenantResolutionResult` |
+| Scoped value | [`tenancy/TenantContext`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy/TenantContext.java) |
 | Service access | `claims/UserClaimsService` reads `TenantContext` directly |
 | Tenant-aware stores | `oauth/TenantAwareRegisteredClientRepository`, `TenantAwareOAuth2AuthorizationService`, `TenantAwareOAuth2AuthorizationConsentService` |
 | Issuer | `tenancy/TenantIssuerService` |
@@ -67,7 +76,7 @@ Notes from the code:
 
 - The filter computes a `TenantResolutionResult`; for machine endpoints it returns a **rewritten path** and forwards a `HttpServletRequestWrapper` so the canonical `/oauth2/introspect|revoke` matchers fire downstream.
 - On `invalidRequest()` (strict mode) it writes `400 {"error":"invalid_request"}` directly and stops the chain.
-- `TenantContext.clear()` always runs in `finally`.
+- `TenantContext.callWithTenant(...)` binds the Java 25 `ScopedValue` for the request and automatically restores the previous binding when the filter returns; the filter clears the MDC `tenantId` key in a `finally` block.
 
 > The `TenantContextFilter` constructor still accepts header-resolution settings (`header-enabled`, `header-name`, …) in addition to path resolution; strict mode still rejects requests that do not resolve a tenant.
 
@@ -78,7 +87,7 @@ sequenceDiagram
     participant C as Client
     participant F as TenantContextFilter
     participant R as ResolveTenantService
-    participant Ctx as TenantContext (thread-local)
+    participant Ctx as TenantContext (ScopedValue)
     participant Chain as Downstream filter chain
 
     C->>F: HTTP request (/t/{tenant}/...)

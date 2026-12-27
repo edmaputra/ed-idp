@@ -18,9 +18,9 @@ While the default runtime uses an in-memory H2 database, production requires a d
    spring.datasource.password=${DB_PASSWORD}
    spring.datasource.driver-class-name=org.postgresql.Driver
 
-   # Flyway executes migrations automatically on startup
-   spring.flyway.enabled=true
-   spring.flyway.locations=classpath:db/migration
+   # Liquibase executes migrations automatically on startup
+   spring.liquibase.enabled=true
+   spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.yaml
 
    # Disable H2 console
    spring.h2.console.enabled=false
@@ -34,17 +34,16 @@ spring.datasource.username=ed_idp_user
 spring.datasource.password=${DB_PASSWORD}
 spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 
-spring.flyway.enabled=true
-spring.flyway.locations=classpath:db/migration
+spring.liquibase.enabled=true
+spring.liquibase.change-log=classpath:db/changelog/db.changelog-master.yaml
 spring.h2.console.enabled=false
 ```
 
-### Automatic Flyway Schema Provisioning
-On application boot, Flyway automatically runs:
-- `V0_0_1_001`: OAuth2 authorization server tables
-- `V0_0_1_002`: Spring Security user and authority tables
-- `V0_0_1_003` - `006`: User profile, attributes, and dynamic claim rules
-- `V0_0_1_007`: Multi-tenant discriminator columns (`tenant_id`) and composite indexes
+### Automatic Liquibase Schema Provisioning
+On application boot, Liquibase runs `db/changelog/db.changelog-master.yaml`, which includes:
+- `db/changelog/iam/db.changelog-iam.json` (from `ed-iam-management`): IAM users, identities, groups, roles, permissions, MFA, password policy, and redirect URI allowlists
+- `db/changelog/idp/01-create-oauth2-tables.yaml`: OAuth2 authorization server tables (`oauth2_registered_client`, `oauth2_authorization`, `oauth2_authorization_consent`) with tenant discriminators and indexes
+- `db/changelog/idp/02-create-user-profiles-and-claims-tables.yaml`: `user_profiles`, `user_profile_attributes`, and `claim_inclusion_rules`
 
 ---
 
@@ -131,7 +130,7 @@ Both `ed-idp` and `ed-idp-account-portal` support containerized, zero-configurat
 
 ---
 
-## 4. Health Checks & Kubernetes Probes
+## 5. Health Checks & Kubernetes Probes
 
 ed-idp includes `spring-boot-starter-actuator` for production observability.
 
@@ -162,7 +161,7 @@ readinessProbe:
 
 ---
 
-## 5. Production Logging Guidelines
+## 6. Production Logging Guidelines
 
 In production, avoid logging sensitive tokens, authorization codes, or user credentials:
 
