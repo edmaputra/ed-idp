@@ -7,7 +7,10 @@ import java.util.Optional;
 /**
  * Persistence port for tenant-scoped signing key records.
  *
- * <p>All operations filter by {@code tenant_id}; no query or write spans tenants.
+ * <p>All key reads and writes filter by {@code tenant_id}. The only exceptions are the
+ * scheduler-facing discovery queries {@link #findTenantIdsWithDueActiveKeys(Instant)} and
+ * {@link #findTenantIdsWithExpiredRetiredKeys(Instant)}, which span tenants to return identifiers
+ * only (never tenant data or key material).
  *
  * @author edmaputra
  * @since 0.0.1
@@ -99,4 +102,31 @@ public interface SigningKeyRepository {
    * @return number of deleted rows
    */
   int deleteExpiredRetired(String tenantId, Instant now);
+
+  /**
+   * Finds distinct tenants that have an {@code ACTIVE} key due for rotation at or before
+   * {@code now}.
+   *
+   * <p>This is the cross-tenant system maintenance query required by spec §4.3 so an external
+   * scheduler entry point ({@code rotateAllDue}) can discover work without iterating every
+   * tenant. It intentionally spans tenants but returns only tenant identifiers, never key
+   * material. Every other repository operation remains strictly tenant-scoped.
+   *
+   * @param now reference timestamp
+   * @return distinct owning tenant identifiers ordered deterministically, empty if none due
+   */
+  List<String> findTenantIdsWithDueActiveKeys(Instant now);
+
+  /**
+   * Finds distinct tenants that have a {@code RETIRED} key whose grace period expired at or
+   * before {@code now}.
+   *
+   * <p>Scheduler-facing discovery query paired with {@link #deleteExpiredRetired(String, Instant)}:
+   * it spans tenants but returns only tenant identifiers, never key material. Pruning itself
+   * remains tenant-scoped.
+   *
+   * @param now reference timestamp
+   * @return distinct owning tenant identifiers ordered deterministically, empty if none expired
+   */
+  List<String> findTenantIdsWithExpiredRetiredKeys(Instant now);
 }
