@@ -47,7 +47,7 @@ Rules:
 - Package-private types stay inside the slice; types used by other slices are `public` and
   documented.
 - Slices: `tenancy`, `users`, `shared`, `oauth`, `clients`, `authorization`, `consent`,
-  `claims`, `tokens`, `audit`.
+  `claims`, `tokens`, `audit`, `keys`.
 
 ## 3. Cross-Cutting Concerns 🔴 MUST
 

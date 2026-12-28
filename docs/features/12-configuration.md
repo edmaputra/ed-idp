@@ -25,6 +25,15 @@ All runtime configuration lives in `ed-idp-core/src/main/resources/application.p
 
 See [Token Policy](04-token-policy.md).
 
+## Signing Keys (`app.signing-keys.*`)
+
+| Property | Environment Variable | Default | Description |
+|---|---|---|---|
+| `app.signing-keys.rotation-interval` | `APP_SIGNING_KEYS_ROTATION_INTERVAL` | `30d` | Interval after which an active signing key becomes due for rotation |
+| `app.signing-keys.grace-period` | `APP_SIGNING_KEYS_GRACE_PERIOD` | `7d` | Duration a retired key stays published for verification |
+| `app.signing-keys.algorithm` | `APP_SIGNING_KEYS_ALGORITHM` | `RS256` | Signing algorithm; only `RS256` is supported (startup validation) |
+| `app.signing-keys.encryption-key` | `SIGNING_KEYS_ENCRYPTION_KEY` | *(dev-only fallback)* | Secret used to derive the AES-256 key encrypting private JWK material at rest |
+
 ## Tenant Resolution (`tenant.resolution.*`)
 
 Tenant can be resolved from the request path (`/t/{tenant}/`) or from a trusted `X-Tenant-ID` header when header resolution is enabled.
@@ -57,6 +66,7 @@ See [Multi-Tenancy](03-multi-tenancy.md).
 | Property Group | Bound / Consumed By |
 |---|---|
 | `app.token.*` | `tokens/TokenPolicyProperties` → `tokens/TokensConfig.tokenSettings(...)` + `TokensConfig.jwtTokenCustomizer(...)` |
+| `app.signing-keys.*` | `keys/SigningKeyProperties` → `keys/KeysConfig`, `keys/AesGcmPrivateKeyCipher` |
 | `app.issuer-uri` | `oauth/SecurityConfig.authorizationServerSettings(...)`, `oauth/metadata/TenantOidcMetadataController`, `clients/ClientBootstrapService` |
 | `app.client.account-portal.base-url` | `clients/ClientBootstrapService` |
 | `edidp.ui.*` | `ed-idp-ui` `ui/UiProperties` (Admin Console base path, enablement) |

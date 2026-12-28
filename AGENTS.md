@@ -37,6 +37,7 @@ Within `ed-idp-core`, capability slices are governed by Spring Modulith (`@Appli
 | `claims` | `io.github.edmaputra.edidp.claims` | Dynamic profile claim assembly and target routing (`USERINFO`, `ID_TOKEN`, `ACCESS_TOKEN`). |
 | `tokens` | `io.github.edmaputra.edidp.tokens` | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token lifetime and rotation policies. |
 | `audit` | `io.github.edmaputra.edidp.audit` | Immutable `SecurityAuditEvent` records, `AuditEventPort`, redaction, and structured `SECURITY_AUDIT` logging. |
+| `keys` | `io.github.edmaputra.edidp.keys` | Per-tenant persisted signing keys, lifecycle metadata, AES-GCM at-rest encryption, and RSA/JWK helpers. |
 
 Dependencies flow strictly along declared `@ApplicationModule(allowedDependencies = ...)` boundaries. Unidirectional dependency flow is strictly enforced.
 

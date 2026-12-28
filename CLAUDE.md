@@ -37,6 +37,7 @@ Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Sprin
 | `claims` | `claims/` | Dynamic claim assembly & inclusion rules | `users`, `tenancy` |
 | `tokens` | `tokens/` | Token policy, introspection (RFC 7662), revocation (RFC 7009) | `authorization`, `clients`, `claims`, `tenancy`, `audit` |
 | `audit` | `audit/` | Immutable `SecurityAuditEvent` records, `AuditEventPort`, structured audit logging | `tenancy` |
+| `keys` | `keys/` | Per-tenant persisted signing keys, encryption, RSA/JWK helpers | `tenancy`, `audit` |
 
 ## Key Domain Concepts
 
