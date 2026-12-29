@@ -255,6 +255,60 @@ class JdbcSigningKeyRepositoryTests {
   }
 
   @Test
+  void findTenantIdsWithDueActiveKeysReturnsOnlyDueActiveTenants() {
+    Instant now = Instant.parse("2026-12-27T12:00:00Z");
+    String duePast = uniqueTenant();
+    String dueNow = uniqueTenant();
+    String dueFuture = uniqueTenant();
+    String noDue = uniqueTenant();
+    String onlyNextDue = uniqueTenant();
+    String onlyRetiredDue = uniqueTenant();
+    repository.insert(key(
+        duePast, uniqueKid(), SigningKeyStatus.ACTIVE, now.minusSeconds(100), null, now.minusSeconds(1)));
+    repository.insert(key(
+        dueNow, uniqueKid(), SigningKeyStatus.ACTIVE, now.minusSeconds(100), null, now));
+    repository.insert(key(
+        dueFuture, uniqueKid(), SigningKeyStatus.ACTIVE, now.minusSeconds(100), null, now.plusSeconds(1)));
+    repository.insert(key(
+        noDue, uniqueKid(), SigningKeyStatus.ACTIVE, now.minusSeconds(100), null, null));
+    repository.insert(key(
+        onlyNextDue, uniqueKid(), SigningKeyStatus.NEXT, null, null, now.minusSeconds(1)));
+    repository.insert(key(
+        onlyRetiredDue,
+        uniqueKid(),
+        SigningKeyStatus.RETIRED,
+        now.minusSeconds(100),
+        now.plusSeconds(60),
+        now.minusSeconds(1)));
+
+    assertThat(repository.findTenantIdsWithDueActiveKeys(now))
+        .containsExactlyInAnyOrder(duePast, dueNow);
+  }
+
+  @Test
+  void findTenantIdsWithExpiredRetiredKeysReturnsOnlyTenantsWithExpiredRetiredKeys() {
+    Instant now = Instant.parse("2026-12-27T12:00:00Z");
+    String expiredPast = uniqueTenant();
+    String expiredNow = uniqueTenant();
+    String unexpired = uniqueTenant();
+    String activeOnly = uniqueTenant();
+    String nextOnly = uniqueTenant();
+    repository.insert(key(
+        expiredPast, uniqueKid(), SigningKeyStatus.RETIRED, now.minusSeconds(100), now.minusSeconds(1), null));
+    repository.insert(key(
+        expiredNow, uniqueKid(), SigningKeyStatus.RETIRED, now.minusSeconds(100), now, null));
+    repository.insert(key(
+        unexpired, uniqueKid(), SigningKeyStatus.RETIRED, now.minusSeconds(100), now.plusSeconds(1), null));
+    repository.insert(key(
+        activeOnly, uniqueKid(), SigningKeyStatus.ACTIVE, now.minusSeconds(10), null, now.plusSeconds(60)));
+    repository.insert(key(
+        nextOnly, uniqueKid(), SigningKeyStatus.NEXT, null, null, null));
+
+    assertThat(repository.findTenantIdsWithExpiredRetiredKeys(now))
+        .containsExactlyInAnyOrder(expiredPast, expiredNow);
+  }
+
+  @Test
   void signingKeyPropertiesAndCipherBeanAreWired() {
     assertThat(signingKeyProperties.rotationInterval()).isEqualTo(Duration.ofDays(30));
     assertThat(signingKeyProperties.gracePeriod()).isEqualTo(Duration.ofDays(7));

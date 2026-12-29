@@ -1,5 +1,6 @@
 package io.github.edmaputra.edidp.keys;
 
+import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,5 +18,10 @@ public class KeysConfig {
   @Bean
   PrivateKeyCipher privateKeyCipher(SigningKeyProperties signingKeyProperties) {
     return new AesGcmPrivateKeyCipher(signingKeyProperties);
+  }
+
+  @Bean
+  Clock clock() {
+    return Clock.systemUTC();
   }
 }

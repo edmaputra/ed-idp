@@ -33,6 +33,11 @@ globs:
 
 - Every query and write against tenant-owned data filters or stamps `tenant_id` (or `tenant` on
   `user_profiles`, matching the schema) from `TenantContext`.
+- **Explicit scheduler discovery exception**: system maintenance queries that must discover which
+  tenants have work may span tenants only when they (a) are named as discovery queries on a port,
+  (b) return tenant identifiers only — never tenant data or key material, and (c) are followed by
+  tenant-scoped operations for every read/write (e.g. `findTenantIdsWithDueActiveKeys`,
+  `findTenantIdsWithExpiredRetiredKeys`). Any other cross-tenant query is a violation.
 - New tables that hold tenant data include a `tenant_id` column (VARCHAR), a NOT NULL constraint,
   and composite indexes leading with `tenant_id`.
 - Default `"demo"` is only for local bootstrapping/dev; reject cross-tenant lookups.

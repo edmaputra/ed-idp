@@ -85,5 +85,10 @@ public enum SecurityAuditAction {
   /**
    * Multi-Factor Authentication disabled on user account.
    */
-  MFA_DISABLED
+  MFA_DISABLED,
+
+  /**
+   * Tenant signing key rotated (next promoted to active, previous active retired).
+   */
+  KEY_ROTATED
 }

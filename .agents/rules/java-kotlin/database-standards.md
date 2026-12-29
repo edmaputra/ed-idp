@@ -54,7 +54,9 @@ databaseChangeLog:
 - New persistence code must not use `ddl-auto` to create tables; schema changes go through
   Liquibase.
 - SQL via `JdbcTemplate` uses placeholders (`?`) and explicit tenant predicates; keep SQL readable
-  with text blocks.
+  with text blocks. The only exception is a documented scheduler discovery query returning tenant
+  identifiers only (see `multi-tenancy-and-audit.md` §3); it must be followed by tenant-scoped
+  reads/writes.
 - Entities are not exposed over HTTP; map to records/DTOs. Keep `spring.jpa.open-in-view=false`.
 
 ## 4. Test & Runtime Data 🔴 MUST

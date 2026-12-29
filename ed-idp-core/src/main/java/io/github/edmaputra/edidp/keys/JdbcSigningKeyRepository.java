@@ -157,6 +157,36 @@ public class JdbcSigningKeyRepository implements SigningKeyRepository {
         });
   }
 
+  @Override
+  public List<String> findTenantIdsWithDueActiveKeys(Instant now) {
+    Objects.requireNonNull(now, "now must not be null");
+    List<String> tenantIds = jdbcTemplate.query("""
+        SELECT DISTINCT tenant_id
+        FROM signing_keys
+        WHERE status = ? AND rotation_due_at IS NOT NULL AND rotation_due_at <= ?
+        ORDER BY tenant_id ASC
+        """, ps -> {
+          ps.setString(1, SigningKeyStatus.ACTIVE.name());
+          setInstant(ps, 2, now);
+        }, (rs, rowNum) -> rs.getString("tenant_id"));
+    return List.copyOf(tenantIds);
+  }
+
+  @Override
+  public List<String> findTenantIdsWithExpiredRetiredKeys(Instant now) {
+    Objects.requireNonNull(now, "now must not be null");
+    List<String> tenantIds = jdbcTemplate.query("""
+        SELECT DISTINCT tenant_id
+        FROM signing_keys
+        WHERE status = ? AND retired_until IS NOT NULL AND retired_until <= ?
+        ORDER BY tenant_id ASC
+        """, ps -> {
+          ps.setString(1, SigningKeyStatus.RETIRED.name());
+          setInstant(ps, 2, now);
+        }, (rs, rowNum) -> rs.getString("tenant_id"));
+    return List.copyOf(tenantIds);
+  }
+
   private static String lifecycleSlotFor(SigningKeyStatus status, String kid) {
     return status == SigningKeyStatus.RETIRED ? kid : status.name();
   }
