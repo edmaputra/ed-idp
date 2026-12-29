@@ -4,17 +4,8 @@ import io.github.edmaputra.edidp.audit.AuditEventPort;
 import io.github.edmaputra.edidp.oauth.mfa.MfaAuthenticationSuccessHandler;
 import io.github.edmaputra.edidp.oauth.mfa.MfaChallengeService;
 import io.github.edmaputra.edidp.tenancy.TenantContextFilter;
-import com.nimbusds.jose.jwk.JWKSet;
-import com.nimbusds.jose.jwk.RSAKey;
-import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.NoSuchAlgorithmException;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
-import java.util.UUID;
 import java.util.function.Function;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.annotation.Value;
@@ -228,13 +219,6 @@ public class SecurityConfig {
   }
 
   @Bean
-  JWKSource<SecurityContext> jwkSource() {
-    RSAKey rsaKey = generateRsaKey();
-    JWKSet jwkSet = new JWKSet(rsaKey);
-    return new ImmutableJWKSet<>(jwkSet);
-  }
-
-  @Bean
   JwtDecoder jwtDecoder(JWKSource<SecurityContext> jwkSource) {
     NimbusJwtDecoder jwtDecoder = NimbusJwtDecoder.withJwkSource(jwkSource).build();
     OAuth2TokenValidator<Jwt> defaultValidator = JwtValidators.createDefault();
@@ -249,26 +233,5 @@ public class SecurityConfig {
     return AuthorizationServerSettings.builder()
         .issuer(issuerUri)
         .build();
-  }
-
-  private static RSAKey generateRsaKey() {
-    KeyPair keyPair = generateRsaKeyPair();
-    RSAPublicKey publicKey = (RSAPublicKey) keyPair.getPublic();
-    RSAPrivateKey privateKey = (RSAPrivateKey) keyPair.getPrivate();
-
-    return new RSAKey.Builder(publicKey)
-        .privateKey(privateKey)
-        .keyID(UUID.randomUUID().toString())
-        .build();
-  }
-
-  private static KeyPair generateRsaKeyPair() {
-    try {
-      KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance("RSA");
-      keyPairGenerator.initialize(2048);
-      return keyPairGenerator.generateKeyPair();
-    } catch (NoSuchAlgorithmException exception) {
-      throw new IllegalStateException("RSA algorithm is not available", exception);
-    }
   }
 }

@@ -88,6 +88,11 @@ public enum SecurityAuditAction {
   MFA_DISABLED,
 
   /**
+   * Tenant signing keys provisioned (initial active/next key creation).
+   */
+  KEY_PROVISIONED,
+
+  /**
    * Tenant signing key rotated (next promoted to active, previous active retired).
    */
   KEY_ROTATED

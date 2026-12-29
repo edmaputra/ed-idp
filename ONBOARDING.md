@@ -58,12 +58,12 @@ curl -s -u demo-client:demo-secret \
 | `tenancy` | `tenancy/` | Request tenant resolution, `TenantContext`, dynamic issuer URLs | None |
 | `users` | `users/` | User profiles, dynamic attributes, JPA repositories, self-service API | `tenancy`, `audit` |
 | `shared` | `shared/` | Shared controllers (e.g. `/logged-out`) | None |
-| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, MFA, tenant JDBC repos | `tenancy`, `shared`, `audit` |
+| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, MFA, tenant JDBC repos | `tenancy`, `shared`, `audit`, `keys` |
 | `clients` | `clients/` | Client registration bootstrap, client authentication, scope checks | None |
 | `authorization` | `authorization/` | Scope validation rules and authorization policy | `clients` |
 | `consent` | `consent/` | User consent decision flow and persistence | `audit` |
 | `claims` | `claims/` | Dynamic claim assembly and rule filtering | `users`, `tenancy` |
-| `tokens` | `tokens/` | Token policy, RFC 7662 introspection, RFC 7009 revocation | `authorization`, `clients`, `claims`, `tenancy`, `audit` |
+| `tokens` | `tokens/` | Token policy, RFC 7662 introspection, RFC 7009 revocation, active `kid` signing | `authorization`, `clients`, `claims`, `tenancy`, `audit`, `keys` |
 | `audit` | `audit/` | Immutable `SecurityAuditEvent`, `AuditEventPort`, structured audit logging | `tenancy` |
 | `keys` | `keys/` | Per-tenant persisted signing keys, encryption, RSA/JWK helpers | `tenancy`, `audit` |
 

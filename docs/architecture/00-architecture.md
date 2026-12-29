@@ -62,6 +62,7 @@ flowchart TD
     oauth --> tenancy
     oauth --> shared
     oauth --> audit
+    oauth --> keys
 
     users --> tenancy
     users --> audit
@@ -78,6 +79,7 @@ flowchart TD
     tokens --> claims
     tokens --> tenancy
     tokens --> audit
+    tokens --> keys
 
     audit --> tenancy
 
@@ -92,14 +94,14 @@ flowchart TD
 | [`tenancy/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy) | Request tenant resolution, Java 25 `ScopedValue` context management, per-tenant dynamic issuer URLs. | *None* (Foundation) | `TenantContextFilter`, `ResolveTenantService`, `TenantContext`, `TenantIssuerService` |
 | [`users/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/users) | User profile entities, custom dynamic attributes, persistence repositories, self-service REST APIs, MFA self-service requests. | `tenancy`, `audit` | `UserProfile`, `UserProfileAttribute`, `UserSelfService`, `UserSelfServiceRestController` |
 | [`shared/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/shared) | Cross-cutting endpoints and shared web resources. | *None* (Foundation) | `LoggedOutController` |
-| [`oauth/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth) | Security filter chains, OIDC metadata/JWKS endpoints, MFA challenge flow, tenant-aware JDBC repository adapters. | `tenancy`, `shared`, `audit` | `SecurityConfig`, `TenantOidcMetadataController`, `TenantJwksController`, `mfa/*`, `TenantAware*` repositories |
+| [`oauth/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth) | Security filter chains, OIDC metadata/JWKS endpoints, MFA challenge flow, tenant-aware JDBC repository adapters. | `tenancy`, `shared`, `audit`, `keys` | `SecurityConfig`, `TenantOidcMetadataController`, `TenantJwksController`, `mfa/*`, `TenantAware*` repositories |
 | [`clients/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/clients) | Client registration bootstrap, client credential authentication, scope verification. | *None* (Foundation) | `ClientBootstrapService`, `ClientAuthenticationService`, `ClientScopeService` |
 | [`authorization/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/authorization) | Scope validation rules and authorization policy evaluations. | `clients` | `AuthorizationPolicyService`, `ValidateScopeCommand` |
 | [`consent/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/consent) | Interactive consent review, user scope approval flow, consent persistence. | `audit` | `AuthorizationConsentService`, `ConsentStore`, `OAuth2AuthorizationConsentController` |
 | [`claims/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/claims) | Dynamic claim filtering and assembly across UserInfo, ID Tokens, and Access Tokens. | `users`, `tenancy` | `UserClaimsService`, `UserClaimsDataProvider`, `ClaimInclusionRuleRepository` |
-| [`tokens/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tokens) | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token policy and customization. | `authorization`, `clients`, `claims`, `tenancy`, `audit` | `IntrospectTokenService`, `RevokeTokenService`, `TokenRevoker`, `TokenPolicyProperties`, `TokensConfig` |
+| [`tokens/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tokens) | RFC 7662 Token Introspection, RFC 7009 Token Revocation, token policy and customization (active `kid` selection). | `authorization`, `clients`, `claims`, `tenancy`, `audit`, `keys` | `IntrospectTokenService`, `RevokeTokenService`, `TokenRevoker`, `TokenPolicyProperties`, `TokensConfig` |
 | [`audit/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/audit) | Immutable security audit events, ports, redaction, structured `SECURITY_AUDIT` log adapter. | `tenancy` | `SecurityAuditEvent`, `AuditEventPort`, `StructuredLoggingAuditEventAdapter` |
-| [`keys/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/keys) | Per-tenant signing key persistence, lifecycle metadata, AES-GCM private-key encryption, RSA/JWK helpers. | `tenancy`, `audit` | `SigningKeyProperties`, `SigningKeyRepository`, `AesGcmPrivateKeyCipher`, `RsaSigningKeyGenerator` |
+| [`keys/`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/keys) | Per-tenant signing key persistence, lifecycle provisioning/rotation, AES-GCM private-key encryption, RSA/JWK helpers, tenant-aware `JWKSource`. | `tenancy`, `audit` | `SigningKeyProperties`, `SigningKeyService`, `TenantJwkSource`, `SigningKeyRepository`, `AesGcmPrivateKeyCipher`, `RsaSigningKeyGenerator` |
 
 ---
 

@@ -291,9 +291,24 @@ class SigningKeyServiceTests {
   }
 
   @Test
-  void rotationsEmitKeyRotatedAuditEventsWithoutKeyMaterial() {
+  void provisioningAndRotationsEmitAuditEventsWithoutKeyMaterial() {
     String tenantId = uniqueTenant();
-    signingKeyService.ensureProvisioned(tenantId);
+    SigningKeySummary provisioned = signingKeyService.ensureProvisioned(tenantId);
+
+    List<SecurityAuditEvent> provisioningEvents = auditEventRepository.findByTenant(tenantId, 10);
+    assertThat(provisioningEvents).hasSize(1);
+    SecurityAuditEvent provisioningEvent = provisioningEvents.getFirst();
+    assertThat(provisioningEvent.action()).isEqualTo(SecurityAuditAction.KEY_PROVISIONED);
+    assertThat(provisioningEvent.status()).isEqualTo(SecurityAuditStatus.SUCCESS);
+    assertThat(provisioningEvent.principal()).isEqualTo("system");
+    assertThat(provisioningEvent.details())
+        .containsEntry("activeKid", provisioned.active().kid())
+        .containsEntry("nextKid", provisioned.next().kid())
+        .doesNotContainKeys("privateJwk", "privateJwkEncrypted", "privateKey");
+    assertThat(provisioningEvent.details().values())
+        .allSatisfy(value -> assertThat(value.toString()).doesNotContain("v1:"));
+
+    auditEventRepository.clear();
     clock.setInstant(BASE.plus(Duration.ofDays(1)));
 
     SigningKeyRotationResult result = signingKeyService.rotateNow(tenantId);
