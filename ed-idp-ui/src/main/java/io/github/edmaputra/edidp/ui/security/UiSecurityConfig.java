@@ -39,7 +39,11 @@ public class UiSecurityConfig {
       HttpSecurity http,
       ObjectProvider<MfaChallengeService> mfaChallengeServiceProvider) throws Exception {
     String basePath = uiProperties.basePath();
-    String pattern = basePath.endsWith("/") ? basePath + "**" : basePath + "/**";
+    String normalizedBasePath =
+        basePath.endsWith("/") ? basePath.substring(0, basePath.length() - 1) : basePath;
+    String pattern = normalizedBasePath + "/**";
+    String signingKeysPath = normalizedBasePath + "/tenants/*/signing-keys";
+    String signingKeysSubPath = signingKeysPath + "/**";
     MfaChallengeService mfaChallengeService = mfaChallengeServiceProvider.getIfAvailable();
 
     http
@@ -55,6 +59,10 @@ public class UiSecurityConfig {
             .requestMatchers(basePath + "/login").permitAll()
             .requestMatchers("/login").permitAll()
             .requestMatchers("/").permitAll()
+            .requestMatchers(
+                PathPatternRequestMatcher.withDefaults().matcher(signingKeysPath),
+                PathPatternRequestMatcher.withDefaults().matcher(signingKeysSubPath))
+                .hasRole("ADMIN")
             .requestMatchers(basePath).hasAnyRole("ADMIN", "USER")
             .requestMatchers(pattern).hasAnyRole("ADMIN", "USER")
         );

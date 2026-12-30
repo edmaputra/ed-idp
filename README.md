@@ -88,6 +88,10 @@ Alternatively, run each service independently in separate terminals:
 - Token introspection: `POST /oauth2/introspect`
 - Token revocation: `POST /oauth2/revoke`
 
+### Admin signing-key endpoints (Admin Console, `ROLE_ADMIN`)
+- Signing-key status: `GET /admin/tenants/{tenant}/signing-keys`
+- Rotate signing keys: `POST /admin/tenants/{tenant}/signing-keys/rotate`
+
 ## Token Lifetime and Policy Controls
 
 Token behavior is configurable via `app.token.*` properties.

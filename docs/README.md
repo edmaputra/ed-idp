@@ -103,6 +103,7 @@ docs/
 | 14 | Standalone Account Portal | [features/14-account-portal-client.md](features/14-account-portal-client.md) | Standalone OAuth 2.1 & OIDC Client application (`ed-idp-account-portal`, port 9001) consuming the Resource Server REST API |
 | 15 | Structured Security Audit Logging | [features/15-structured-security-audit-logging.md](features/15-structured-security-audit-logging.md) | Structured JSON security audit logging for authentication, token issuance, consent, MFA, and profile changes |
 | 16 | Self-Service MFA Enrollment | [features/16-self-service-mfa-enrollment.md](features/16-self-service-mfa-enrollment.md) | Interactive TOTP MFA enrollment wizard with offline QR codes, backup recovery codes, and verification in Account Portal |
+| 17 | Signing Key Lifecycle & Rotation | [features/17-signing-key-rotation.md](features/17-signing-key-rotation.md) | Per-tenant persisted RSA keys (`NEXT → ACTIVE → RETIRED`), encrypted JWK storage, tenant JWKS/kid wiring, admin-only status/rotate endpoints |
 
 ---
 
