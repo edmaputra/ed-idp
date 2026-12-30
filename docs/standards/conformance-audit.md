@@ -34,7 +34,7 @@
 |---|---|---|---|
 | H1 | [#25](https://github.com/edmaputra/ed-idp/issues/25) | `security-standards.md` §1 | `UiSecurityConfig` grants `ROLE_USER` access to all `/admin/**`; admin management controllers have no method-level `ROLE_ADMIN` checks. `ROLE_USER` can reach clients/users/RBAC/tenants management pages. |
 | H2 | [#21](https://github.com/edmaputra/ed-idp/issues/21) | `multi-tenancy-and-audit.md` §3 | `user_profile_attributes` unique constraint `ux_user_profile_attribute_key (username, attribute_key)` omits `tenant_id`, so two tenants sharing a username conflict on attribute keys. |
-| H3 | [#22](https://github.com/edmaputra/ed-idp/issues/22) | `multi-tenancy-and-audit.md` §3 | `SecurityConfig.jwkSource()` returns one global in-memory RSA key; `TenantJwksController` ignores `{tenant}`. No persistence/rotation. To be resolved by the signing-key rotation slice (`docs/specs/001-signing-key-rotation.md`). |
+| H3 | [#22](https://github.com/edmaputra/ed-idp/issues/22) | `multi-tenancy-and-audit.md` §3 | ~~`SecurityConfig.jwkSource()` returns one global in-memory RSA key; `TenantJwksController` ignores `{tenant}`. No persistence/rotation.~~ **In progress:** persisted per-tenant keys + lifecycle (#29/#30) and tenant-aware signing/JWKS wiring (#31) landed; admin endpoints (#32) and final docs/spec closeout (#33) pending. |
 
 ### Medium
 

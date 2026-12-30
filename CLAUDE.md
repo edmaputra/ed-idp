@@ -30,12 +30,12 @@ Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Sprin
 | `tenancy` | `tenancy/` | Tenant resolution, `TenantContext`, dynamic issuer | None |
 | `users` | `users/` | User profiles, dynamic attributes, JPA repositories, self-service API | `tenancy`, `audit` |
 | `shared` | `shared/` | Cross-cutting endpoints (`/logged-out`) | None |
-| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, MFA, tenant JDBC repos | `tenancy`, `shared`, `audit` |
+| `oauth` | `oauth/` | Spring Security chains, OIDC metadata, JWKs, MFA, tenant JDBC repos | `tenancy`, `shared`, `audit`, `keys` |
 | `clients` | `clients/` | Client bootstrap, auth, scope checks | None |
 | `authorization` | `authorization/` | Scope validation & authorization policies | `clients` |
 | `consent` | `consent/` | User consent checks & approval flow | `audit` |
 | `claims` | `claims/` | Dynamic claim assembly & inclusion rules | `users`, `tenancy` |
-| `tokens` | `tokens/` | Token policy, introspection (RFC 7662), revocation (RFC 7009) | `authorization`, `clients`, `claims`, `tenancy`, `audit` |
+| `tokens` | `tokens/` | Token policy, introspection (RFC 7662), revocation (RFC 7009), active `kid` signing | `authorization`, `clients`, `claims`, `tenancy`, `audit`, `keys` |
 | `audit` | `audit/` | Immutable `SecurityAuditEvent` records, `AuditEventPort`, structured audit logging | `tenancy` |
 | `keys` | `keys/` | Per-tenant persisted signing keys, encryption, RSA/JWK helpers | `tenancy`, `audit` |
 

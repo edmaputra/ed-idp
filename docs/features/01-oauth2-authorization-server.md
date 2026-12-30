@@ -146,7 +146,7 @@ The protocol endpoints themselves are provided by **Spring Authorization Server*
 | Filter chains (1–5) | `oauth/SecurityConfig.tenantMachineEndpointsFilterChain` … `defaultSecurityFilterChain` | Ordered `@Bean SecurityFilterChain`s |
 | AS endpoints enabled | `OAuth2AuthorizationServerConfigurer.authorizationServer()` | Wired in the `@Order(2)` chain |
 | Issuer | `oauth/SecurityConfig.authorizationServerSettings(...)` | `AuthorizationServerSettings.builder().issuer(app.issuer-uri)` |
-| Signing key | `oauth/SecurityConfig.jwkSource()` | In-memory RSA keypair (`ImmutableJWKSet`) |
+| Signing key | `keys/TenantJwkSource` + `keys/SigningKeyService` | Per-tenant persisted RSA keys; `kid` set by `TokensConfig.jwtTokenCustomizer` |
 | Client store | `registeredClientRepository` → `oauth/TenantAwareRegisteredClientRepository` | Tenant-scoped JDBC repo |
 | Authorization store | `authorizationService` → `oauth/TenantAwareOAuth2AuthorizationService` | Holds codes/tokens |
 | Token TTLs | `tokens/TokensConfig.tokenSettings(...)` | From [`tokens/TokenPolicyProperties`](04-token-policy.md) |

@@ -105,7 +105,7 @@ Backed by the `UserProfile` entity: `full_name`, `email`, `email_verified`, `loc
 | Concern | Class / file |
 |---|---|
 | Discovery doc | [`oauth/metadata/TenantOidcMetadataController`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantOidcMetadataController.java) |
-| JWKS | [`oauth/metadata/TenantJwksController`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantJwksController.java) + `JWKSource` bean in `oauth/SecurityConfig.jwkSource()` |
+| JWKS | [`oauth/metadata/TenantJwksController`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/oauth/metadata/TenantJwksController.java) + [`keys/TenantJwkSource`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/keys/TenantJwkSource.java) (`JWKSource` bean, tenant-scoped public keys only) |
 | Per-tenant issuer | [`tenancy/TenantIssuerService`](../../ed-idp-core/src/main/java/io/github/edmaputra/edidp/tenancy/TenantIssuerService.java) |
 | UserInfo mapping | `claims/ClaimsConfig.userInfoMapper(...)` bean (wired into the `@Order(2)` chain's `oidc().userInfoEndpoint()`) |
 | ID-token claims | `tokens/TokensConfig.jwtTokenCustomizer(...)` (branch on `OidcParameterNames.ID_TOKEN`) |

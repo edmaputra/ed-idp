@@ -98,6 +98,9 @@ public class SigningKeyService {
         tenantId,
         () -> provisionInTransaction(tenantId, clock.instant()));
     logProvisioning(tenantId, outcome);
+    if (outcome.activeCreated() || outcome.nextCreated()) {
+      recordProvisionAudit(tenantId, outcome);
+    }
     return outcome.summary();
   }
 
@@ -176,6 +179,9 @@ public class SigningKeyService {
       return new DueRotationOutcome(Optional.of(result), provisioning);
     });
     logProvisioning(tenantId, outcome.provisioning());
+    if (outcome.provisioning().activeCreated() || outcome.provisioning().nextCreated()) {
+      recordProvisionAudit(tenantId, outcome.provisioning());
+    }
     outcome.result().ifPresent(result -> {
       logRotation(tenantId, result);
       recordRotationAudit(result);
@@ -482,6 +488,20 @@ public class SigningKeyService {
         "Failed to " + operation + " signing keys for tenantId=" + tenantId
             + " after " + MAX_ATTEMPTS + " attempts",
         lastConflict);
+  }
+
+  private void recordProvisionAudit(String tenantId, ProvisioningOutcome outcome) {
+    SecurityAuditEvent event = SecurityAuditEvent.builder()
+        .action(SecurityAuditAction.KEY_PROVISIONED)
+        .status(SecurityAuditStatus.SUCCESS)
+        .tenantId(tenantId)
+        .principal(resolveActor())
+        .detail("activeKid", outcome.active().kid())
+        .detail("nextKid", outcome.next().kid())
+        .detail("activeCreated", outcome.activeCreated())
+        .detail("nextCreated", outcome.nextCreated())
+        .build();
+    auditEventPort.record(event);
   }
 
   private void recordRotationAudit(SigningKeyRotationResult result) {

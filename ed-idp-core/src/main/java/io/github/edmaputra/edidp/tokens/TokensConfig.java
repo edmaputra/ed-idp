@@ -2,6 +2,8 @@ package io.github.edmaputra.edidp.tokens;
 
 import io.github.edmaputra.edidp.claims.ClaimType;
 import io.github.edmaputra.edidp.claims.UserClaimsService;
+import io.github.edmaputra.edidp.keys.SigningKeyService;
+import io.github.edmaputra.edidp.keys.SigningKeySummary;
 import io.github.edmaputra.edidp.tenancy.TenantContext;
 import io.github.edmaputra.edidp.tenancy.TenantIssuerService;
 import java.security.Principal;
@@ -49,12 +51,21 @@ public class TokensConfig {
       UserClaimsService userClaimsService,
       TokenPolicyProperties tokenPolicyProperties,
       TenantIssuerService tenantIssuerService,
+      SigningKeyService signingKeyService,
       @Value("${app.issuer-uri}") String baseIssuerUri) {
     return (context) -> {
       String currentTenant = TenantContext.getCurrentTenantOrDefault("demo");
       String tenantIssuer = tenantIssuerService.resolveTenantIssuer(baseIssuerUri, currentTenant);
       context.getClaims().claim("iss", tenantIssuer);
       context.getClaims().claim("tenant_id", currentTenant);
+
+      SigningKeySummary signingKeySummary = signingKeyService.ensureProvisioned(currentTenant);
+      SigningKeySummary.KeyInfo activeKey = signingKeySummary.active();
+      if (activeKey == null) {
+        throw new IllegalStateException(
+            "No active signing key available for tenantId=" + currentTenant);
+      }
+      context.getJwsHeader().keyId(activeKey.kid());
 
       if (AuthorizationGrantType.CLIENT_CREDENTIALS.equals(context.getAuthorizationGrantType())) {
         if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
