@@ -1,7 +1,7 @@
 # Standards Conformance Audit — Baseline
 
 - **Date:** 2026-12-27
-- **Scope:** production Java sources across `ed-idp-core`, `ed-idp-ui`, `ed-idp-account-portal` (117 main classes, excluding `package-info.java`), Liquibase changelogs, and project documentation.
+- **Scope:** production Java sources across `ed-idp-core`, `ed-idp-ui`, `ed-idp-account-portal` (132 main classes as of 2026-12-30, excluding `package-info.java`), Liquibase changelogs, and project documentation.
 - **Ruleset:** [`.agents/rules/`](../../.agents/rules/) (project-owned, introduced in the same baseline).
 - **Policy:** rules apply strictly to new/changed code; existing violations below are tracked as GitHub issues by severity. `MUST` rules are either mechanically checked or listed here as audited debt.
 
@@ -9,7 +9,7 @@
 
 | Severity | Open issues | Areas |
 |---|---|---|
-| High | #25, #21 | Admin Console authorization, profile-attribute tenant uniqueness *(H3 / #22 resolved via signing-key rotation slice 001)* |
+| High | #21 | Profile-attribute tenant uniqueness *(H1 / #25 resolved via explicit Admin Console role matchers; H3 / #22 resolved via signing-key rotation slice 001)* |
 | Medium | #20, #23 | Direct JDBC across module/slice boundaries, mechanical rule enforcement |
 | Low | #24 | Redundant `@Autowired` annotations, filter-chain ordering comment, style consistency |
 
@@ -17,7 +17,7 @@
 
 | Check | Result |
 |---|---|
-| Type-level Javadoc with `@author` on every main class/interface/record/enum | ✅ 117/117 |
+| Type-level Javadoc with `@author` on every main class/interface/record/enum | ✅ 132/132 |
 | No `System.out` / `System.err` / `printStackTrace()` in main sources | ✅ none found |
 | No field injection (`@Autowired` on fields) | ✅ none found (8 constructor annotations are redundant, see #24) |
 | No wildcard imports / raw secrets in source | ✅ spot-checked, no findings |
@@ -32,7 +32,7 @@
 
 | ID | Issue | Rule | Finding |
 |---|---|---|---|
-| H1 | [#25](https://github.com/edmaputra/ed-idp/issues/25) | `security-standards.md` §1 | `UiSecurityConfig` grants `ROLE_USER` access to all `/admin/**`; admin management controllers have no method-level `ROLE_ADMIN` checks. `ROLE_USER` can reach clients/users/RBAC/tenants management pages. |
+| H1 | [#25](https://github.com/edmaputra/ed-idp/issues/25) | `security-standards.md` §1 | ✅ **Resolved** by #25: `UiSecurityConfig` requires `ROLE_ADMIN` for clients, users, RBAC, tenants, signing-key, and `/api/**` management routes (explicit matchers before a deny-by-default fallback), while the dashboard landing (`/admin`, `/admin/dashboard`) and `/profile/**` remain accessible to `ROLE_ADMIN` and `ROLE_USER` (preserving existing login/E2E flows). Covered by `UiSecurityAuthorizationIntegrationTests`, `UiSecurityCustomBasePathIntegrationTests`, and `AdminSigningKeyControllerTests`. |
 | H2 | [#21](https://github.com/edmaputra/ed-idp/issues/21) | `multi-tenancy-and-audit.md` §3 | `user_profile_attributes` unique constraint `ux_user_profile_attribute_key (username, attribute_key)` omits `tenant_id`, so two tenants sharing a username conflict on attribute keys. |
 | H3 | [#22](https://github.com/edmaputra/ed-idp/issues/22) | `multi-tenancy-and-audit.md` §3 | ✅ **Resolved** by signing-key rotation slice 001: persisted per-tenant encrypted keys, `NEXT → ACTIVE → RETIRED` lifecycle, tenant-aware `JWKSource`/JWKS/`kid` wiring, admin status/rotate endpoints, `KEY_PROVISIONED`/`KEY_ROTATED` audit events, and grace-expiry integration test. See [Feature 17](../features/17-signing-key-rotation.md). |
 
@@ -62,7 +62,8 @@
 | Required status check on `main` | GitHub ruleset `PR Required to Main` (+ `Build & Test` check) | ✅ configured |
 | Native `null` returns, `System.out`, Javadoc, DI, controller boundaries | ArchUnit/tests — pending [#23](https://github.com/edmaputra/ed-idp/issues/23) | ⚠️ audited debt |
 | Signing key isolation & lifecycle | `keys/*Tests`, `keys/TenantJwkWiringIntegrationTests`, `keys/SigningKeyRotationGraceIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` | ✅ resolved (H3 / #22) |
-| Admin role separation, DB tenant uniqueness | Tracked in [#25](https://github.com/edmaputra/ed-idp/issues/25), [#21](https://github.com/edmaputra/ed-idp/issues/21) | ⚠️ audited debt |
+| Admin role separation | `ui/security/UiSecurityAuthorizationIntegrationTests`, `ui/security/UiSecurityLoginIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` | ✅ resolved (H1 / #25) |
+| DB tenant uniqueness | Tracked in [#21](https://github.com/edmaputra/ed-idp/issues/21) | ⚠️ audited debt |
 
 ## Baseline documentation fixes (this pass)
 

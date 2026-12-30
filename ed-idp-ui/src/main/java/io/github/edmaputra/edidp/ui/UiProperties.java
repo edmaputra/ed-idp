@@ -1,6 +1,7 @@
 package io.github.edmaputra.edidp.ui;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.boot.context.properties.bind.ConstructorBinding;
 
 /**
  * Configuration properties for the admin console UI add-on.
@@ -16,9 +17,16 @@ public record UiProperties(
     String basePath
 ) {
 
+  @ConstructorBinding
   public UiProperties {
     if (basePath == null || basePath.isBlank()) {
       basePath = "/admin";
+    } else {
+      String normalized = basePath.trim();
+      while (normalized.length() > 1 && normalized.endsWith("/")) {
+        normalized = normalized.substring(0, normalized.length() - 1);
+      }
+      basePath = normalized.startsWith("/") ? normalized : "/" + normalized;
     }
   }
 
