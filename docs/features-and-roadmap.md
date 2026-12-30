@@ -146,7 +146,7 @@ flowchart LR
 > Detailed design: [roadmap/01-authentication.md](roadmap/01-authentication.md) · [roadmap/05-client-management.md](roadmap/05-client-management.md) · [roadmap/07-security-hardening.md](roadmap/07-security-hardening.md)
 
 - [x] **Multi-Factor Authentication (MFA / TOTP)**: RFC 6238 time-based one-time password verification (Google Authenticator, Microsoft Authenticator) with QR code enrollment and backup recovery codes.
-- [ ] **Automated Cryptographic Key Rotation**: Background scheduler rotating RSA/EC signing keys in JWKS with grace periods, publishing multi-key sets (`active`, `next`, `retired`).
+- [x] **Automated Cryptographic Key Rotation**: Per-tenant persisted RSA signing keys with `NEXT`/`ACTIVE`/`RETIRED` lifecycle, grace-period JWKS overlap, active `kid` selection, admin rotate/status endpoints, and programmatic due-rotation entry points for an external scheduler (`app.signing-keys.*`). *(KMS/HSM storage, ES256/EdDSA algorithms, and an in-process scheduler remain out of scope; see [Feature 17](features/17-signing-key-rotation.md).)*
 - [ ] **Brute-Force & Rate Limiting**: Bucket4j / token-bucket rate limiting on `/oauth2/token`, `/oauth2/authorize`, and login endpoints to mitigate credential stuffing.
 - [x] **Structured Security Audit Logging**: SIEM-ready security audit events emitted on login attempts, token issuance, consent approvals, and revocations.
 - [ ] **Dynamic Client Registration (RFC 7591 / RFC 7592)**: RESTful management APIs for client lifecycle operations (registration, secret rotation, scope updates, deactivation). *(Partial: Admin Console client CRUD exists; RFC 7591/7592 endpoints and secret rotation remain.)*

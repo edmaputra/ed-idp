@@ -1,6 +1,6 @@
 # Spec 001 — Automated Per-Tenant Signing Key Rotation
 
-- **Status:** Draft for approval
+- **Status:** Implemented (2026-12-30)
 - **Date:** 2026-12-27
 - **Roadmap item:** Phase 1 — Automated Cryptographic Key Rotation ([docs/features-and-roadmap.md](../features-and-roadmap.md))
 - **Supersedes debt:** conformance audit finding H3 ([issue #22](https://github.com/edmaputra/ed-idp/issues/22))

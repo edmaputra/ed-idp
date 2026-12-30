@@ -5,9 +5,9 @@ An IdP is a high-value target. Beyond correct protocol implementation, it needs 
 ## Proposed capabilities
 
 ### Signing key management
-- **Automated key rotation** with overlap (publish next key in JWKS before cutover).
-- Key storage in a **KMS/HSM** (AWS KMS, Vault, PKCS#11) instead of in-process keys.
-- Per-tenant key isolation; configurable algorithms (RS256/ES256/EdDSA).
+- **Automated key rotation** with overlap (publish next key in JWKS before cutover). *(Implemented for RS256: persisted per-tenant `NEXT → ACTIVE → RETIRED` lifecycle, admin rotate/status endpoints, and programmatic `rotateIfDue`/`rotateAllDue` entry points for an external scheduler; no in-process `@Scheduled` job. See [Feature 17](../features/17-signing-key-rotation.md).)*
+- Key storage in a **KMS/HSM** (AWS KMS, Vault, PKCS#11) instead of in-process keys. *(Pending; current keys are stored encrypted at rest with AES-256-GCM behind the `PrivateKeyCipher` port.)*
+- Per-tenant key isolation; configurable algorithms (RS256/ES256/EdDSA). *(Per-tenant isolation implemented; ES256/EdDSA pending.)*
 
 ### Rate limiting & abuse protection
 - Per-IP / per-client / per-tenant rate limits on token, authorize, introspect endpoints.
@@ -34,7 +34,7 @@ An IdP is a high-value target. Beyond correct protocol implementation, it needs 
 - Pen-test / threat-model documentation.
 
 ## Fit
-A rate-limiting filter ahead of the security chains; a `KeyManagementPort` abstracting JWKS sources; a `ThreatSignalPort` feeding the [adaptive auth](01-authentication.md) decision.
+A rate-limiting filter ahead of the security chains; the existing `PrivateKeyCipher` port for at-rest key storage (extendable to KMS/HSM); a `ThreatSignalPort` feeding the [adaptive auth](01-authentication.md) decision.
 
 ## Why it matters
 A compromised IdP compromises every downstream application. Key rotation, rate limiting, and reuse detection are baseline production requirements.
