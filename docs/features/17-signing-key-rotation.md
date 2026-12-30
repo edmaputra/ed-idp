@@ -38,7 +38,7 @@ issuance or JWKS access.
   `TenantContext` (default `demo` when unbound) and exposes only that tenant's publishable keys.
   It is read-only and never mutates keys on verification paths.
 - `tokens/TokensConfig.jwtTokenCustomizer` ensures the tenant is provisioned and sets the active
-  password `kid` on the JWS header, so the encoder selects exactly the active key.
+  `kid` on the JWS header, so the encoder selects exactly the active key.
 - `oauth/metadata/TenantJwksController` serves `GET /t/{tenant}/oauth2/jwks` for the resolved
   tenant (path/context mismatch is rejected with `400 invalid_request`) and returns public JWK
   fields only. The SAS-provided `GET /oauth2/jwks` uses the default `demo` tenant context.
@@ -137,7 +137,7 @@ scheduler/warm-up paths), and key IDs only — never key material:
 | Crypto/JWK | `keys/PrivateKeyCipher`, `keys/AesGcmPrivateKeyCipher`, `keys/RsaSigningKeyGenerator`, `keys/TenantJwkSource` |
 | Protocol wiring | `oauth/SecurityConfig.jwtDecoder`, `oauth/metadata/TenantJwksController`, `tokens/TokensConfig.jwtTokenCustomizer` |
 | Admin API | `ed-idp-ui/.../ui/controller/AdminSigningKeyController`, `ui/security/UiSecurityConfig` |
-| Tests | `keys/*Tests`, `keys/TenantJwkWiringIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` |
+| Tests | `keys/*Tests`, `keys/TenantJwkWiringIntegrationTests`, `keys/SigningKeyRotationGraceIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` |
 
 ### Out of scope (future work)
 

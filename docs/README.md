@@ -40,7 +40,8 @@ docs/
 │   ├── 13-user-self-service-resource-server.md
 │   ├── 14-account-portal-client.md
 │   ├── 15-structured-security-audit-logging.md
-│   └── 16-self-service-mfa-enrollment.md
+│   ├── 16-self-service-mfa-enrollment.md
+│   └── 17-signing-key-rotation.md
 │
 └── roadmap/                       # Product backlog & capability planning
     ├── README.md                  # Roadmap overview & phasing summary

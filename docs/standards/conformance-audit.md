@@ -9,7 +9,7 @@
 
 | Severity | Open issues | Areas |
 |---|---|---|
-| High | #25, #21, #22 | Admin Console authorization, profile-attribute tenant uniqueness, tenant signing keys |
+| High | #25, #21 | Admin Console authorization, profile-attribute tenant uniqueness *(H3 / #22 resolved via signing-key rotation slice 001)* |
 | Medium | #20, #23 | Direct JDBC across module/slice boundaries, mechanical rule enforcement |
 | Low | #24 | Redundant `@Autowired` annotations, filter-chain ordering comment, style consistency |
 
@@ -34,7 +34,7 @@
 |---|---|---|---|
 | H1 | [#25](https://github.com/edmaputra/ed-idp/issues/25) | `security-standards.md` §1 | `UiSecurityConfig` grants `ROLE_USER` access to all `/admin/**`; admin management controllers have no method-level `ROLE_ADMIN` checks. `ROLE_USER` can reach clients/users/RBAC/tenants management pages. |
 | H2 | [#21](https://github.com/edmaputra/ed-idp/issues/21) | `multi-tenancy-and-audit.md` §3 | `user_profile_attributes` unique constraint `ux_user_profile_attribute_key (username, attribute_key)` omits `tenant_id`, so two tenants sharing a username conflict on attribute keys. |
-| H3 | [#22](https://github.com/edmaputra/ed-idp/issues/22) | `multi-tenancy-and-audit.md` §3 | ~~`SecurityConfig.jwkSource()` returns one global in-memory RSA key; `TenantJwksController` ignores `{tenant}`. No persistence/rotation.~~ **In progress:** persisted per-tenant keys + lifecycle (#29/#30) and tenant-aware signing/JWKS wiring (#31) landed; admin endpoints (#32) and final docs/spec closeout (#33) pending. |
+| H3 | [#22](https://github.com/edmaputra/ed-idp/issues/22) | `multi-tenancy-and-audit.md` §3 | ✅ **Resolved** by signing-key rotation slice 001: persisted per-tenant encrypted keys, `NEXT → ACTIVE → RETIRED` lifecycle, tenant-aware `JWKSource`/JWKS/`kid` wiring, admin status/rotate endpoints, `KEY_PROVISIONED`/`KEY_ROTATED` audit events, and grace-expiry integration test. See [Feature 17](../features/17-signing-key-rotation.md). |
 
 ### Medium
 
@@ -61,7 +61,8 @@
 | Coverage floor | JaCoCo ratchet in root `pom.xml` (see CI/quality baseline PR) | ✅ configured |
 | Required status check on `main` | GitHub ruleset `PR Required to Main` (+ `Build & Test` check) | ✅ configured |
 | Native `null` returns, `System.out`, Javadoc, DI, controller boundaries | ArchUnit/tests — pending [#23](https://github.com/edmaputra/ed-idp/issues/23) | ⚠️ audited debt |
-| Admin role separation, DB tenant uniqueness, signing keys | Tracked in [#25](https://github.com/edmaputra/ed-idp/issues/25), [#21](https://github.com/edmaputra/ed-idp/issues/21), [#22](https://github.com/edmaputra/ed-idp/issues/22) | ⚠️ audited debt |
+| Signing key isolation & lifecycle | `keys/*Tests`, `keys/TenantJwkWiringIntegrationTests`, `keys/SigningKeyRotationGraceIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` | ✅ resolved (H3 / #22) |
+| Admin role separation, DB tenant uniqueness | Tracked in [#25](https://github.com/edmaputra/ed-idp/issues/25), [#21](https://github.com/edmaputra/ed-idp/issues/21) | ⚠️ audited debt |
 
 ## Baseline documentation fixes (this pass)
 

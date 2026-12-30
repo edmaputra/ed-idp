@@ -18,7 +18,7 @@ This roadmap maps the full problem space of a production Identity Provider and p
 | **Dynamic client registration / admin APIs** | ⚠️ Partial (Admin Console client CRUD; RFC 7591/7592 APIs, secret rotation pending) |
 | **External IdP federation / brokering** | ❌ Not yet |
 | **Authorization (RBAC/ABAC, fine-grained)** | ⚠️ Partial (scopes + Admin Console RBAC catalog; token enrichment and ABAC pending) |
-| **Security hardening (key rotation, rate limiting, threat detection)** | ⚠️ Partial (structured audit logging; key rotation/rate limiting/threat detection pending) |
+| **Security hardening (key rotation, rate limiting, threat detection)** | ⚠️ Partial (per-tenant signing key rotation and structured audit logging implemented; rate limiting/threat detection pending) |
 | **Operability (observability, audit, HA)** | ⚠️ Partial (structured security audit logging implemented; metrics/tracing/HA pending) |
 | **Compliance & privacy (consent ledger, GDPR)** | ❌ Not yet |
 
