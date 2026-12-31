@@ -173,7 +173,7 @@ Security (`UiSecurityConfig`):
   `{basePath}/**` matcher.
 - CSRF stays enabled; tests send CSRF tokens for POST.
 - This also addresses conformance finding H1 for these routes; the broader `/admin/**`
-  `ROLE_USER` issue remains tracked in [#25](https://github.com/edmaputra/ed-idp/issues/25).
+  `ROLE_USER` issue was later resolved in [#25](https://github.com/edmaputra/ed-idp/issues/25).
 
 Audit: add `KEY_ROTATED` to `SecurityAuditAction`; emit through `AuditEventPort` with tenant,
 actor principal, old active kid, new active kid, retired kid, and status. No key material in

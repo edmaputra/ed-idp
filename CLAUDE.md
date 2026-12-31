@@ -61,7 +61,7 @@ Within `ed-idp-core`, a **Vertical-Slice Modular Monolith** is enforced by Sprin
 | `GET/PUT /api/v1/users/me` | Self-service profile resource server (JWT scopes) |
 | `POST /api/v1/users/me/password` | Self-service password change |
 | `GET/POST /api/v1/users/me/mfa/**` | Self-service MFA status/setup/activate/disable |
-| `/admin/**` | Admin Console (roles, users, clients, tenants), `ROLE_ADMIN`/`ROLE_USER` web session |
+| `/admin/**` | Admin Console: management routes (clients, users, RBAC, tenants, signing keys, `/api/**`) require `ROLE_ADMIN`; dashboard landing and `/profile/**` allow `ROLE_ADMIN`/`ROLE_USER` web sessions |
 | port `9001` | Standalone account portal consuming `/api/v1/users/me/**` |
 
 ## Testing Patterns

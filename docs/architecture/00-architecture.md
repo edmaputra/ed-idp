@@ -150,7 +150,7 @@ flowchart TD
    - Matches: All remaining application endpoints.
    - Security: Form login with default Spring Security login page. Public access permitted for `/logged-out`, `/login/mfa-challenge`, tenant discovery (`/t/*/.well-known/openid-configuration`), and tenant JWKS (`/t/*/oauth2/jwks`).
 
-> **Admin Console chain (`ed-idp-ui`)**: `UiSecurityConfig` registers a dedicated chain matching `/admin/**`, `/ui-assets/**`, `/login`, and `/`, requiring `ROLE_ADMIN` or `ROLE_USER` and using form login with MFA-aware success handling.
+> **Admin Console chain (`ed-idp-ui`)**: `UiSecurityConfig` registers a dedicated chain matching `/admin/**`, `/ui-assets/**`, `/login`, and `/`, requiring `ROLE_ADMIN` for management routes while allowing `ROLE_ADMIN`/`ROLE_USER` on `/profile/**`, and using form login with MFA-aware, role-based success handling.
 
 ---
 

@@ -8,7 +8,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -18,7 +17,9 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 /**
  * Dedicated Security Filter Chain for the Admin Console UI.
  * Intercepts requests under the admin base path (e.g. /admin/**) and static assets (/ui-assets/**),
- * providing form-based authentication and CSRF protection.
+ * providing form-based authentication and CSRF protection. Management routes require
+ * {@code ROLE_ADMIN}, while the dashboard and self-service profile remain available to
+ * {@code ROLE_USER}.
  *
  * @author edmaputra
  * @since 0.0.1
@@ -34,60 +35,83 @@ public class UiSecurityConfig {
   }
 
   @Bean
-  @Order(3) // Runs before defaultSecurityFilterChain (@Order(4)) in ed-idp-core
+  @Order(3) // Runs before defaultSecurityFilterChain (@Order(5)) in ed-idp-core
   SecurityFilterChain adminUiSecurityFilterChain(
       HttpSecurity http,
       ObjectProvider<MfaChallengeService> mfaChallengeServiceProvider) throws Exception {
     String basePath = uiProperties.basePath();
-    String normalizedBasePath =
-        basePath.endsWith("/") ? basePath.substring(0, basePath.length() - 1) : basePath;
-    String pattern = normalizedBasePath + "/**";
-    String signingKeysPath = normalizedBasePath + "/tenants/*/signing-keys";
+    String pattern = basePath + "/**";
+    String loginPath = basePath + "/login";
+    String dashboardPath = basePath + "/dashboard";
+    String signingKeysPath = basePath + "/tenants/*/signing-keys";
     String signingKeysSubPath = signingKeysPath + "/**";
     MfaChallengeService mfaChallengeService = mfaChallengeServiceProvider.getIfAvailable();
 
+    var matcher = PathPatternRequestMatcher.withDefaults();
+
     http
         .securityMatcher(new OrRequestMatcher(
-            PathPatternRequestMatcher.withDefaults().matcher(basePath),
-            PathPatternRequestMatcher.withDefaults().matcher(pattern),
-            PathPatternRequestMatcher.withDefaults().matcher("/ui-assets/**"),
-            PathPatternRequestMatcher.withDefaults().matcher("/login"),
-            PathPatternRequestMatcher.withDefaults().matcher("/")
+            matcher.matcher(basePath),
+            matcher.matcher(pattern),
+            matcher.matcher("/ui-assets/**"),
+            matcher.matcher("/login"),
+            matcher.matcher("/")
         ))
         .authorizeHttpRequests(authorize -> authorize
-            .requestMatchers("/ui-assets/**").permitAll()
-            .requestMatchers(basePath + "/login").permitAll()
-            .requestMatchers("/login").permitAll()
-            .requestMatchers("/").permitAll()
             .requestMatchers(
-                PathPatternRequestMatcher.withDefaults().matcher(signingKeysPath),
-                PathPatternRequestMatcher.withDefaults().matcher(signingKeysSubPath))
+                matcher.matcher("/ui-assets/**"),
+                matcher.matcher(loginPath),
+                matcher.matcher("/login"),
+                matcher.matcher("/"))
+                .permitAll()
+            .requestMatchers(
+                matcher.matcher(basePath),
+                matcher.matcher(basePath + "/"),
+                matcher.matcher(dashboardPath),
+                matcher.matcher(dashboardPath + "/**"),
+                matcher.matcher(basePath + "/profile"),
+                matcher.matcher(basePath + "/profile/**"))
+                .hasAnyRole("ADMIN", "USER")
+            .requestMatchers(
+                matcher.matcher(signingKeysPath),
+                matcher.matcher(signingKeysSubPath))
                 .hasRole("ADMIN")
-            .requestMatchers(basePath).hasAnyRole("ADMIN", "USER")
-            .requestMatchers(pattern).hasAnyRole("ADMIN", "USER")
+            .requestMatchers(
+                matcher.matcher(basePath + "/clients"),
+                matcher.matcher(basePath + "/clients/**"),
+                matcher.matcher(basePath + "/users"),
+                matcher.matcher(basePath + "/users/**"),
+                matcher.matcher(basePath + "/rbac"),
+                matcher.matcher(basePath + "/rbac/**"),
+                matcher.matcher(basePath + "/tenants"),
+                matcher.matcher(basePath + "/tenants/**"),
+                matcher.matcher(basePath + "/api"),
+                matcher.matcher(basePath + "/api/**"))
+                .hasRole("ADMIN")
+            .anyRequest().denyAll()
         );
 
     if (mfaChallengeService != null) {
       http.formLogin(form -> form
-          .loginPage(basePath + "/login")
+          .loginPage(loginPath)
           .successHandler(new MfaAuthenticationSuccessHandler(
               mfaChallengeService,
               new HttpSessionSecurityContextRepository(),
               "/login/mfa-challenge",
-              basePath + "/dashboard"))
+              dashboardPath))
           .permitAll()
       );
     } else {
       http.formLogin(form -> form
-          .loginPage(basePath + "/login")
-          .defaultSuccessUrl(basePath + "/dashboard", true)
+          .loginPage(loginPath)
+          .defaultSuccessUrl(dashboardPath, true)
           .permitAll()
       );
     }
 
     http.logout(logout -> logout
         .logoutUrl(basePath + "/logout")
-        .logoutSuccessUrl(basePath + "/login?logout")
+        .logoutSuccessUrl(loginPath + "?logout")
         .permitAll()
     );
 
