@@ -50,6 +50,9 @@ jobs:
       - name: Make Maven Wrapper executable
         run: chmod +x mvnw
 
+      - name: Check documentation links
+        run: python3 .github/scripts/check-doc-links.py
+
       - name: Build and verify with Maven
         run: ./mvnw clean verify -B
 

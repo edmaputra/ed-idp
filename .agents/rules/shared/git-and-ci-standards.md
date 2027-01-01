@@ -46,7 +46,9 @@ Branch names use lowercase kebab-case and never contain spaces.
   UI/E2E), and whether the change is a one-way or two-way door.
 - Link the issue (`Closes #123`) and any blocking issue.
 - All required CI checks must pass before merge; the `main` ruleset requires a PR, linear
-  history, resolved review threads, and the `Build & Test` status check.
+  history, and resolved review threads. The `Build & Test (JDK 25 - temurin)` required status
+  check is policy but currently pending repository-admin configuration (see
+  `docs/standards/conformance-audit.md`).
 - Never commit directly to `main`; never force-push shared branches.
 
 ## 4. CI Pipeline 🔴 MUST
@@ -61,6 +63,7 @@ The pipeline must:
 3. Produce the JaCoCo coverage summary and post it idempotently on PRs.
 4. Enforce the coverage ratchet configured in the root `pom.xml`.
 5. Fail the build on Modulith verification failures.
+6. Check relative Markdown links with `.github/scripts/check-doc-links.py`.
 
 Do not weaken or skip checks to get a PR green; fix the cause or split the scope.
 
