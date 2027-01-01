@@ -24,6 +24,8 @@ public interface AdminUserService {
    * @param groups assigned user groups
    * @param department assigned department
    * @param mfaEnabled whether multi-factor authentication is active
+   * @author edmaputra
+   * @since 0.0.1
    */
   record AdminUserSummary(
       String username,
@@ -88,6 +90,8 @@ public interface AdminUserService {
    * @param department department
    * @param tenantId tenant ID
    * @param role assigned role (e.g. ROLE_USER or ROLE_ADMIN)
+   * @author edmaputra
+   * @since 0.0.1
    */
   record CreateUserCommand(
       String username,
@@ -134,6 +138,8 @@ public interface AdminUserService {
    * @param enabled account active status
    * @param roles list of roles to assign
    * @param groups list of groups to assign
+   * @author edmaputra
+   * @since 0.0.1
    */
   record UpdateUserCommand(
       String username,

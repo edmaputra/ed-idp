@@ -54,6 +54,12 @@ public record SecurityAuditEvent(
     details = sanitizeDetails(details);
   }
 
+  /**
+   * Lombok-generated builder type customized to default the audit status to success.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   public static class SecurityAuditEventBuilder {
     private SecurityAuditStatus status = SecurityAuditStatus.SUCCESS;
   }

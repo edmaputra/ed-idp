@@ -584,6 +584,12 @@ public class JdbcAdminRbacService implements AdminRbacService {
     return ids.isEmpty() || ids.getFirst() == null ? UUID.fromString("00000000-0000-0000-0000-000000000001") : ids.getFirst();
   }
 
+  /**
+   * Mutable aggregation row for a role and its assigned permissions.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   private static final class RoleAggregation {
     final String id;
     final String name;
@@ -599,6 +605,12 @@ public class JdbcAdminRbacService implements AdminRbacService {
     }
   }
 
+  /**
+   * Mutable aggregation row for a group and its assigned roles.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   private static final class GroupAggregation {
     final String id;
     final String name;

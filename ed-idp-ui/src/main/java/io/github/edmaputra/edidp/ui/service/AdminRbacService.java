@@ -21,6 +21,8 @@ public interface AdminRbacService {
    * @param category domain category (e.g. CLIENTS, USERS, RBAC, GENERAL)
    * @param systemPermission whether this is an immutable system permission
    * @param tenantId tenant owning this custom permission (null for global)
+   * @author edmaputra
+   * @since 0.0.1
    */
   record PermissionSummary(
       String id,
@@ -59,6 +61,8 @@ public interface AdminRbacService {
    * @param description role description
    * @param tenantId tenant owning this role
    * @param permissions list of assigned permission names
+   * @author edmaputra
+   * @since 0.0.1
    */
   record RoleSummary(
       String id,
@@ -92,6 +96,8 @@ public interface AdminRbacService {
    * @param tenantId tenant owning this group
    * @param roles list of assigned role names
    * @param memberCount number of user members
+   * @author edmaputra
+   * @since 0.0.1
    */
   record GroupSummary(
       String id,
@@ -124,6 +130,8 @@ public interface AdminRbacService {
    * @param description description
    * @param tenantId tenant ID
    * @param permissionIds list of permission IDs to grant
+   * @author edmaputra
+   * @since 0.0.1
    */
   record CreateRoleCommand(
       String name,

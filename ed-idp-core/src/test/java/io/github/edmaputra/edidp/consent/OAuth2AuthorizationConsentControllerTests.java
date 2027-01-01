@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,12 +16,15 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.core.AuthorizationGrantType;
-import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
-import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.ui.ConcurrentModel;
 import org.springframework.ui.Model;
 
+/**
+ * Unit tests for the OAuth2 interactive consent controller.
+ *
+ * @author edmaputra
+ * @since 0.0.1
+ */
 @ExtendWith(MockitoExtension.class)
 class OAuth2AuthorizationConsentControllerTests {
 
@@ -28,7 +32,7 @@ class OAuth2AuthorizationConsentControllerTests {
   private AuthorizationConsentService authorizationConsentService;
 
   @Mock
-  private RegisteredClientRepository registeredClientRepository;
+  private ConsentClientService consentClientService;
 
   @Mock
   private Authentication authentication;
@@ -39,7 +43,7 @@ class OAuth2AuthorizationConsentControllerTests {
   void setUp() {
     controller = new OAuth2AuthorizationConsentController(
         authorizationConsentService,
-        registeredClientRepository);
+        consentClientService);
   }
 
   @Test
@@ -65,15 +69,7 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void approveActionOnlyApprovesSubmittedScopes() {
     when(authentication.getName()).thenReturn("demo-user");
-    RegisteredClient client = RegisteredClient.withId("internal-uuid-123")
-        .clientId("demo-client")
-        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .redirectUri("http://client.example.com/callback")
-        .scope("openid")
-        .scope("profile")
-        .scope("email")
-        .build();
-    when(registeredClientRepository.findByClientId("demo-client")).thenReturn(client);
+    stubAllowedClient("demo-client", "internal-uuid-123", "http://client.example.com/callback");
 
     String view = controller.approveConsent(
         "demo-client",
@@ -102,13 +98,7 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void approveActionWithEmptyScopesRedirectsWithAccessDeniedError() {
     when(authentication.getName()).thenReturn("demo-user");
-    RegisteredClient client = RegisteredClient.withId("internal-uuid-123")
-        .clientId("demo-client")
-        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .redirectUri("http://client.example.com/callback")
-        .scope("openid")
-        .build();
-    when(registeredClientRepository.findByClientId("demo-client")).thenReturn(client);
+    stubAllowedClient("demo-client", "internal-uuid-123", "http://client.example.com/callback");
 
     String view = controller.approveConsent(
         "demo-client",
@@ -128,7 +118,7 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void consentFormForUnknownClientReturnsConsentError() {
     when(authentication.getName()).thenReturn("demo-user");
-    when(registeredClientRepository.findByClientId("unknown-client")).thenReturn(null);
+    when(consentClientService.findClient("unknown-client")).thenReturn(Optional.empty());
 
     Model model = new ConcurrentModel();
     String view = controller.consentForm(
@@ -147,13 +137,7 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void consentFormForPreviouslyAuthorizedUserRedirectsToAuthorize() {
     when(authentication.getName()).thenReturn("demo-user");
-    RegisteredClient client = RegisteredClient.withId("uuid-456")
-        .clientId("demo-client")
-        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .redirectUri("http://client.example.com/callback")
-        .scope("openid")
-        .build();
-    when(registeredClientRepository.findByClientId("demo-client")).thenReturn(client);
+    stubAllowedClient("demo-client", "uuid-456", "http://client.example.com/callback");
     when(authorizationConsentService.checkConsent(any()))
         .thenReturn(ConsentDecisionResult.noConsentNeeded(Set.of("openid")));
 
@@ -173,16 +157,15 @@ class OAuth2AuthorizationConsentControllerTests {
   }
 
   @Test
-  void consentFormWithScopeParamAndNullClientNameDisplaysConsentForm() {
+  void consentFormWithNullClientNameFallsBackToClientId() {
     when(authentication.getName()).thenReturn("demo-user");
-    RegisteredClient client = RegisteredClient.withId("uuid-789")
-        .clientId("demo-client")
-        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .redirectUri("http://client.example.com/callback")
-        .scope("read")
-        .scope("write")
-        .build(); // clientName is null
-    when(registeredClientRepository.findByClientId("demo-client")).thenReturn(client);
+    ConsentClient client = new ConsentClient(
+        "uuid-789",
+        null,
+        Set.of("http://client.example.com/callback"));
+    when(consentClientService.findClient("demo-client")).thenReturn(Optional.of(client));
+    when(consentClientService.isAllowedRedirectUri(client, "http://client.example.com/callback"))
+        .thenReturn(true);
     when(authorizationConsentService.checkConsent(any()))
         .thenReturn(ConsentDecisionResult.consentNeeded());
 
@@ -198,7 +181,7 @@ class OAuth2AuthorizationConsentControllerTests {
 
     assertThat(view).isEqualTo("authorize-consent");
     assertThat(model.getAttribute("clientId")).isEqualTo("demo-client");
-    assertThat(model.getAttribute("clientName")).isEqualTo("uuid-789");
+    assertThat(model.getAttribute("clientName")).isEqualTo("demo-client");
     assertThat(model.getAttribute("state")).isEqualTo("");
     @SuppressWarnings("unchecked")
     Set<String> scopes = (Set<String>) model.getAttribute("requestedScopes");
@@ -208,7 +191,7 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void approveConsentForUnknownClientReturnsConsentError() {
     when(authentication.getName()).thenReturn("demo-user");
-    when(registeredClientRepository.findByClientId("unknown-client")).thenReturn(null);
+    when(consentClientService.findClient("unknown-client")).thenReturn(Optional.empty());
 
     String view = controller.approveConsent(
         "unknown-client",
@@ -225,13 +208,13 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void consentFormWithUnpermittedRedirectUriReturnsConsentError() {
     when(authentication.getName()).thenReturn("demo-user");
-    RegisteredClient client = RegisteredClient.withId("uuid-123")
-        .clientId("demo-client")
-        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .redirectUri("http://client.example.com/callback")
-        .scope("openid")
-        .build();
-    when(registeredClientRepository.findByClientId("demo-client")).thenReturn(client);
+    ConsentClient client = new ConsentClient(
+        "uuid-123",
+        "Demo Client",
+        Set.of("http://client.example.com/callback"));
+    when(consentClientService.findClient("demo-client")).thenReturn(Optional.of(client));
+    when(consentClientService.isAllowedRedirectUri(client, "http://attacker.com/steal-code"))
+        .thenReturn(false);
 
     Model model = new ConcurrentModel();
     String view = controller.consentForm(
@@ -250,13 +233,13 @@ class OAuth2AuthorizationConsentControllerTests {
   @Test
   void approveConsentWithUnpermittedRedirectUriReturnsConsentError() {
     when(authentication.getName()).thenReturn("demo-user");
-    RegisteredClient client = RegisteredClient.withId("uuid-123")
-        .clientId("demo-client")
-        .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-        .redirectUri("http://client.example.com/callback")
-        .scope("openid")
-        .build();
-    when(registeredClientRepository.findByClientId("demo-client")).thenReturn(client);
+    ConsentClient client = new ConsentClient(
+        "uuid-123",
+        "Demo Client",
+        Set.of("http://client.example.com/callback"));
+    when(consentClientService.findClient("demo-client")).thenReturn(Optional.of(client));
+    when(consentClientService.isAllowedRedirectUri(client, "http://attacker.com/steal-code"))
+        .thenReturn(false);
 
     String view = controller.approveConsent(
         "demo-client",
@@ -269,5 +252,14 @@ class OAuth2AuthorizationConsentControllerTests {
 
     assertThat(view).isEqualTo("consent-error");
     verify(authorizationConsentService, never()).approveConsent(any(), any());
+  }
+
+  private void stubAllowedClient(String clientId, String registeredClientId, String redirectUri) {
+    ConsentClient client = new ConsentClient(
+        registeredClientId,
+        "Demo Client",
+        Set.of(redirectUri));
+    when(consentClientService.findClient(clientId)).thenReturn(Optional.of(client));
+    when(consentClientService.isAllowedRedirectUri(client, redirectUri)).thenReturn(true);
   }
 }

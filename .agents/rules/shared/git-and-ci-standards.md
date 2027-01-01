@@ -46,8 +46,8 @@ Branch names use lowercase kebab-case and never contain spaces.
   UI/E2E), and whether the change is a one-way or two-way door.
 - Link the issue (`Closes #123`) and any blocking issue.
 - All required CI checks must pass before merge; the `main` ruleset requires a PR, linear
-  history, and resolved review threads. The `Build & Test (JDK 25 - temurin)` required status
-  check is policy but currently pending repository-admin configuration (see
+  history, resolved review threads, and the `Build & Test (JDK 25 - temurin)` required status
+  check (configured in the `PR Required to Main` ruleset; see
   `docs/standards/conformance-audit.md`).
 - Never commit directly to `main`; never force-push shared branches.
 

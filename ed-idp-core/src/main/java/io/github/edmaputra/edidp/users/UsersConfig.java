@@ -27,6 +27,19 @@ public class UsersConfig {
 
   private static final String DEMO_TENANT = "demo";
 
+  /**
+   * Seed definition for a canonical IAM permission.
+   *
+   * @param code permission code
+   * @param name display name
+   * @param desc description
+   * @param cat category
+   * @author edmaputra
+   * @since 0.0.1
+   */
+  private record PermSeed(String code, String name, String desc, String cat) {
+  }
+
   @Bean
   @Primary
   public PasswordValidator passwordValidator() {
@@ -173,7 +186,6 @@ public class UsersConfig {
   CommandLineRunner demoIamRbacSeeder(JdbcTemplate jdbcTemplate) {
     return args -> {
       // 1. Seed canonical system permissions in iam_permission
-      record PermSeed(String code, String name, String desc, String cat) {}
       List<PermSeed> permissions = List.of(
           new PermSeed("clients:read", "View Registered Clients", "Grants view access to client credentials and settings", "CLIENTS"),
           new PermSeed("clients:write", "Manage Registered Clients", "Grants ability to create, update, or revoke clients", "CLIENTS"),
