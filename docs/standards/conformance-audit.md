@@ -25,6 +25,7 @@
 | Controllers delegate to services (no repositories injected directly) | ✅ spot-checked across `ed-idp-core` and `ed-idp-ui` controllers |
 | Liquibase master includes IAM + IDP changelogs, no Flyway usage | ✅ verified in `application.properties`, changelogs, and docs truth pass |
 | E2E tests isolated in `ed-idp-e2e` (Failsafe `*E2EIT`, Page Objects) | ✅ 5 suites, all under `e2e.ui` / `e2e.protocol` |
+| Relative Markdown links resolve | ✅ 0 broken; enforced by `.github/scripts/check-doc-links.py` in CI |
 
 ## Findings (audited debt)
 
@@ -59,7 +60,8 @@
 | Slice dependency boundaries | `ApplicationModules.of(Application.class).verify()` in `ed-idp-core` tests | ✅ enforced |
 | Build + unit/slice tests | `./mvnw clean verify -B` in CI | ✅ enforced |
 | Coverage floor | JaCoCo ratchet in root `pom.xml` (see CI/quality baseline PR) | ✅ configured |
-| Required status check on `main` | GitHub ruleset `PR Required to Main` (+ `Build & Test` check) | ✅ configured |
+| Relative Markdown links | `.github/scripts/check-doc-links.py` in CI | ✅ enforced |
+| Required status check on `main` | GitHub ruleset `PR Required to Main` (+ `Build & Test (JDK 25 - temurin)` check) | ⚠️ pending manual repository-admin step: ruleset currently requires PR/linear history/resolved threads only; API update returned 403 for the PAT |
 | Native `null` returns, `System.out`, Javadoc, DI, controller boundaries | ArchUnit/tests — pending [#23](https://github.com/edmaputra/ed-idp/issues/23) | ⚠️ audited debt |
 | Signing key isolation & lifecycle | `keys/*Tests`, `keys/TenantJwkWiringIntegrationTests`, `keys/SigningKeyRotationGraceIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` | ✅ resolved (H3 / #22) |
 | Admin role separation | `ui/security/UiSecurityAuthorizationIntegrationTests`, `ui/security/UiSecurityLoginIntegrationTests`, `ui/controller/AdminSigningKeyControllerTests` | ✅ resolved (H1 / #25) |

@@ -4,13 +4,13 @@ Project-owned engineering rules for **ed-idp**, written for its actual architect
 multi-module Maven reactor with a Spring Modulith vertical-slice modular monolith in
 `ed-idp-core`.
 
-These rules are the source of truth referenced by [`AGENTS.md`](../../AGENTS.md). They replace
+These rules are the source of truth referenced by [`AGENTS.md`](../AGENTS.md). They replace
 the former `.agents` git submodule; no external standards repository is required.
 
 ## Severity
 
 - 🔴 **MUST** — non-negotiable. A violation blocks merge or must be tracked as audited debt in
-  [`docs/standards/conformance-audit.md`](../../docs/standards/conformance-audit.md).
+  [`docs/standards/conformance-audit.md`](../docs/standards/conformance-audit.md).
 - 🟡 **SHOULD** — strong default; deviations need a reason in the PR.
 - 🟢 **MAY** — optional style preference.
 
@@ -43,8 +43,9 @@ Mechanical enforcement today:
 - Spring Modulith `ApplicationModules.of(Application.class).verify()` runs in
   `ed-idp-core` tests and fails the build on illegal cross-slice dependencies.
 - CI runs `./mvnw clean verify -B` on every PR.
+- CI checks relative Markdown links with `.github/scripts/check-doc-links.py`.
 - JaCoCo coverage is reported per module; the coverage ratchet is configured in the root
   `pom.xml`.
 
 Rules that cannot yet be checked mechanically are listed with their status in
-[`docs/standards/conformance-audit.md`](../../docs/standards/conformance-audit.md).
+[`docs/standards/conformance-audit.md`](../docs/standards/conformance-audit.md).
