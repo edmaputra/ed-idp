@@ -15,6 +15,8 @@ public interface AdminTenantService {
    *
    * @param tenantId tenant identifier
    * @param clientCount number of OAuth2 clients in this tenant
+   * @author edmaputra
+   * @since 0.0.1
    */
   record AdminTenantSummary(
       String tenantId,

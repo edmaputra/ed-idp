@@ -130,6 +130,15 @@ public class AdminIamRestController {
 
   // --- RBAC & Permissions Endpoints ---
 
+  /**
+   * Request payload for updating a permission.
+   *
+   * @param name updated permission name
+   * @param description updated description
+   * @param category updated category
+   * @author edmaputra
+   * @since 0.0.1
+   */
   public record UpdatePermissionRequest(String name, String description, String category) {}
 
   @GetMapping("/permissions")
@@ -188,6 +197,14 @@ public class AdminIamRestController {
         .body(Map.of("message", "Role created successfully", "roleName", command.name()));
   }
 
+  /**
+   * Request payload for updating a role's description and permissions.
+   *
+   * @param description updated role description
+   * @param permissions replacement permission identifiers
+   * @author edmaputra
+   * @since 0.0.1
+   */
   public record UpdateRoleRequest(String description, List<String> permissions) {}
 
   @GetMapping("/roles/{roleId}")
@@ -222,6 +239,14 @@ public class AdminIamRestController {
     return adminRbacService.listGroups();
   }
 
+  /**
+   * Request payload for updating a group's description and roles.
+   *
+   * @param description updated group description
+   * @param roles replacement role identifiers
+   * @author edmaputra
+   * @since 0.0.1
+   */
   public record UpdateGroupRequest(String description, List<String> roles) {}
 
   @GetMapping("/groups/{groupId}")

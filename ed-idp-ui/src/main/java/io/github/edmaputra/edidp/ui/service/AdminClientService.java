@@ -21,6 +21,8 @@ public interface AdminClientService {
    * @param scopes configured scopes
    * @param redirectUris registered redirect URIs
    * @param tenantId tenant owning this client
+   * @author edmaputra
+   * @since 0.0.1
    */
   record AdminClientSummary(
       String id,
@@ -56,6 +58,8 @@ public interface AdminClientService {
    * @param scopes comma-separated scopes (e.g. openid,profile,read)
    * @param redirectUris comma-separated redirect URIs
    * @param requirePkce whether PKCE is mandatory
+   * @author edmaputra
+   * @since 0.0.1
    */
   record CreateClientCommand(
       String clientId,

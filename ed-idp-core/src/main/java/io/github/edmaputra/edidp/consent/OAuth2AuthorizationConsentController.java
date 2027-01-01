@@ -1,15 +1,11 @@
 package io.github.edmaputra.edidp.consent;
 
-import io.github.edmaputra.iam.domain.security.RedirectUriPolicy;
-import java.net.URI;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
-import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +27,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class OAuth2AuthorizationConsentController {
 
   private final AuthorizationConsentService authorizationConsentService;
-  private final RegisteredClientRepository registeredClientRepository;
+  private final ConsentClientService consentClientService;
 
   @GetMapping("/authorize-consent")
   public String consentForm(
@@ -51,20 +47,20 @@ public class OAuth2AuthorizationConsentController {
         .filter(s -> !s.isBlank())
         .collect(Collectors.toSet());
 
-    RegisteredClient registeredClient = registeredClientRepository.findByClientId(clientId);
-    if (registeredClient == null) {
+    ConsentClient consentClient = consentClientService.findClient(clientId).orElse(null);
+    if (consentClient == null) {
       log.warn("Consent request for unknown client: {}", clientId);
       model.addAttribute("error", "Unknown client");
       return "consent-error";
     }
 
-    if (!isAllowedRedirectUri(registeredClient, redirectUri)) {
+    if (!consentClientService.isAllowedRedirectUri(consentClient, redirectUri)) {
       log.warn("Invalid or unpermitted redirect_uri: {} for client: {}", redirectUri, clientId);
       model.addAttribute("error", "Invalid or unpermitted redirect_uri");
       return "consent-error";
     }
 
-    String registeredClientId = registeredClient.getId();
+    String registeredClientId = consentClient.registeredClientId();
 
     if (!requestedScopesSet.isEmpty()) {
       CheckConsentCommand command = new CheckConsentCommand(principalName, registeredClientId, requestedScopesSet);
@@ -88,8 +84,8 @@ public class OAuth2AuthorizationConsentController {
     }
 
     model.addAttribute("clientId", clientId);
-    model.addAttribute("clientName", registeredClient.getClientName() != null
-        ? registeredClient.getClientName()
+    model.addAttribute("clientName", consentClient.clientName() != null
+        ? consentClient.clientName()
         : clientId);
     model.addAttribute("requestedScopes", requestedScopesSet);
     model.addAttribute("redirectUri", redirectUri);
@@ -129,18 +125,18 @@ public class OAuth2AuthorizationConsentController {
     }
 
     String principalName = authentication.getName();
-    RegisteredClient registeredClient = registeredClientRepository.findByClientId(clientId);
-    if (registeredClient == null) {
+    ConsentClient consentClient = consentClientService.findClient(clientId).orElse(null);
+    if (consentClient == null) {
       log.warn("Consent approval for unknown client: {}", clientId);
       return "consent-error";
     }
 
-    if (!isAllowedRedirectUri(registeredClient, redirectUri)) {
+    if (!consentClientService.isAllowedRedirectUri(consentClient, redirectUri)) {
       log.warn("Invalid or unpermitted redirect_uri on consent approval: {} for client: {}", redirectUri, clientId);
       return "consent-error";
     }
 
-    String registeredClientId = registeredClient.getId();
+    String registeredClientId = consentClient.registeredClientId();
 
     Set<String> approvedSet = approvedScopes != null && approvedScopes.length > 0
         ? Arrays.stream(approvedScopes).filter(s -> !s.isBlank()).collect(Collectors.toSet())
@@ -179,38 +175,5 @@ public class OAuth2AuthorizationConsentController {
     }
 
     return "redirect:" + redirectBuilder.encode().build().toUriString();
-  }
-
-  private boolean isAllowedRedirectUri(RegisteredClient registeredClient, String redirectUri) {
-    if (redirectUri == null || redirectUri.isBlank()) {
-      return false;
-    }
-
-    String trimmed = redirectUri.trim();
-    String lower = trimmed.toLowerCase();
-    if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:")) {
-      return false;
-    }
-    if (trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.contains("\\")) {
-      return false;
-    }
-
-    Set<String> configuredUris = registeredClient.getRedirectUris();
-    if (configuredUris.contains(trimmed)) {
-      return true;
-    }
-
-    try {
-      URI uri = URI.create(trimmed);
-      String host = uri.getHost();
-      if (host != null && !host.isBlank()) {
-        RedirectUriPolicy policy = RedirectUriPolicy.of(configuredUris);
-        return policy.isAllowedHost(host);
-      }
-    } catch (Exception ex) {
-      log.debug("Error parsing redirect_uri {}: {}", trimmed, ex.getMessage());
-    }
-
-    return false;
   }
 }

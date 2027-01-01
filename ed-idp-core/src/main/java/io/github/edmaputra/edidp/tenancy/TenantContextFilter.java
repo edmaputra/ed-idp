@@ -115,6 +115,12 @@ public class TenantContextFilter extends OncePerRequestFilter {
         .write("{\"error\":\"invalid_request\",\"error_description\":\"" + description + "\"}");
   }
 
+  /**
+   * Request wrapper that rewrites the request URI and servlet path to a tenant-stripped path.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   private static final class TenantPathRewriteRequest extends HttpServletRequestWrapper {
 
     private final String rewrittenPath;

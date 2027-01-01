@@ -412,6 +412,12 @@ public class JdbcAdminUserService implements AdminUserService {
     }
   }
 
+  /**
+   * Mutable aggregation row for an IAM user joined with profile and MFA details.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   private static final class UserAggregation {
     final String id;
     final String email;

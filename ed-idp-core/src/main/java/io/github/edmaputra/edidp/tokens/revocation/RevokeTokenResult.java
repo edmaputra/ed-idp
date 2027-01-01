@@ -16,6 +16,12 @@ public record RevokeTokenResult(Status status, Map<String, Object> body) {
     body = body == null ? Map.of() : Map.copyOf(body);
   }
 
+  /**
+   * HTTP status mapping categories for revocation outcomes.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   public enum Status {
     OK,
     BAD_REQUEST,

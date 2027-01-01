@@ -29,6 +29,12 @@ public record TenantResolutionResult(
     return new TenantResolutionResult(Optional.of(tenantId), rewrittenPath, false, tenantSource);
   }
 
+  /**
+   * Source from which the tenant identifier was resolved.
+   *
+   * @author edmaputra
+   * @since 0.0.1
+   */
   public enum TenantSource {
     HEADER,
     PATH,

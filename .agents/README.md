@@ -40,12 +40,20 @@ the former `.agents` git submodule; no external standards repository is required
 
 Mechanical enforcement today:
 
-- Spring Modulith `ApplicationModules.of(Application.class).verify()` runs in
-  `ed-idp-core` tests and fails the build on illegal cross-slice dependencies.
-- CI runs `./mvnw clean verify -B` on every PR.
-- CI checks relative Markdown links with `.github/scripts/check-doc-links.py`.
-- JaCoCo coverage is reported per module; the coverage ratchet is configured in the root
-  `pom.xml`.
+| Rule / standard | Mechanical check | Runs |
+|---|---|---|
+| Slice dependency boundaries (`modulith-architecture.md` §1, `project-structure-standards.md` §2) | `ApplicationModules.of(Application.class).verify()` in `ApplicationTests`; `CoreArchitectureGuardrailsTests.sliceDependenciesRespectPackageInfoAllowedDependencies` (ArchUnit derived from each `package-info.java`, and every top-level slice directory must declare `package-info.java` with `allowedDependencies`) | `./mvnw test` |
+| No field injection (`@Autowired`, `@Inject`, `@Resource`; `clean-code.md` §2) | `noFieldInjection` in `Core`, `Ui`, and `AccountPortal` `*ArchitectureGuardrailsTests` | `./mvnw test` |
+| Controllers do not depend on repositories (`modulith-architecture.md` §2) | `controllersDoNotDependOnRepositories` in each module (covers Spring Data, `@Repository`, application repositories, and OAuth2 authorization-server repositories) | `./mvnw test` |
+| UI controllers do not depend on repositories or JDBC (`api-conventions.md` §2, `modulith-architecture.md` §2) | `UiArchitectureGuardrailsTests.uiControllersDoNotDependOnJdbcOrRepositories` (blocks `Jdbc*` services, JDBC API packages, and repositories) | `./mvnw test` |
+| No `System.out` / `System.err` / `printStackTrace()` (`clean-code.md` §3) | `noSystemOutOrPrintStackTrace` in each module | `./mvnw test` |
+| Mandatory type-level Javadoc `@author edmaputra` + `@since` (`clean-code.md` §4) | `productionTypesHaveAuthorAndSinceJavadoc` in each module (Javac `DocTrees` parse of `src/main/java`, including nested types) | `./mvnw test` |
+| Relative Markdown links | `.github/scripts/check-doc-links.py` | CI |
+| Build, tests, and coverage floor | `./mvnw clean verify -B`; JaCoCo ratchet in root `pom.xml` | CI |
 
-Rules that cannot yet be checked mechanically are listed with their status in
-[`docs/standards/conformance-audit.md`](../docs/standards/conformance-audit.md).
+Architecture guardrails live in each module's base test package as
+`*ArchitectureGuardrailsTests.java`. Each module keeps its own self-contained copy of the
+shared rule predicates and Javadoc walker because Maven does not expose cross-module test
+sources to the `test` lifecycle; keep the copies aligned when changing a rule. Rules that
+cannot yet be checked mechanically (for example null-return discipline) are listed with their
+status in [`docs/standards/conformance-audit.md`](../docs/standards/conformance-audit.md).
